@@ -395,7 +395,7 @@ const store={
   set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v));}catch(e){}},
   del(k){try{sessionStorage.removeItem(k);}catch(e){}}
 };
-const ui=Object.assign({tab:'log',sid:null,tMode:null,tYear:'all',tMin:0,tSort:'total'},store.get('mj-ui')||{});
+const ui=Object.assign({tab:'log',sid:null,tMode:null,tYear:'all',tMin:50,tSort:'total'},store.get('mj-ui')||{});
 const RATES=[['10','テンイチ'],['20','テンニ'],['30','テンサン'],['50','テンゴ'],['100','テンピン']];
 let rate=(()=>{try{const v=localStorage.getItem('mj-rate');return RATES.some(r=>r[0]===v)?v:null;}catch(e){return null;}})();
 let newOpen=false,editOpen=false,confirmKey=null,mismatchArmed=false,nsMode=4;
