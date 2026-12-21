@@ -421,7 +421,9 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tshrow td{font-size:.78rem;font-weight:800}
 .tempty{color:#888;padding:14px}
 #t-url{font-size:.78rem;flex:1}
-.tsub{display:flex;gap:6px;margin-top:10px}.tsub .tbtn{flex:1;min-height:36px;font-size:.82rem;background:none}
+.tsub{display:flex;gap:6px;margin-top:10px}
+.tempty-seat .tp{display:grid;place-items:center;border:2px dashed rgba(255,255,255,.18);border-radius:14px;color:rgba(255,255,255,.35);font-weight:800;font-size:1.1rem;letter-spacing:.3em}
+.tempty-in{display:flex;align-items:center;justify-content:center;color:#8aa58d;border-style:dashed;background:none}.tsub .tbtn{flex:1;min-height:36px;font-size:.82rem;background:none}
 .tmenu .tbtn.tmain{background:#2e9d5b;border-color:#2e9d5b;font-size:1rem}
 .tmenu .tbtn.tmain small{color:#e3f6ea}
 .tlog{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -1095,7 +1097,7 @@ function renderSession(s){
     +'<div class="dayhead"><div class="dh-main"><h2>'+fmtDate(s.date)+'</h2><p class="meta"><span class="badge m'+s.mode+'">'+(s.mode===4?'四麻':'三麻')+'</span> '+esc(ruleText(s))+'</p>'+(s.memo?'<p class="memo">'+esc(s.memo)+'</p>':'')+'</div>'
     +(w&&!editOpen?'<button class="btn sm" data-act="edit-open">日付・ルール・メンバーを編集</button>':'')+'</div>';
   if(w&&editOpen)h+=editPanel(s);
-  if(s.mode===4&&s.members.length>=4)h+='<div class="tblrow"><button class="btn sm" data-act="tbl-open" data-sid="'+s.id+'">このメンバーで点数表示（手積み）を使う</button><span class="hint">終局したらそのまま記録できます</span></div>';
+  if(s.members.length>=s.mode)h+='<div class="tblrow"><button class="btn sm" data-act="tbl-open" data-sid="'+s.id+'">このメンバーで点数表示（手積み）を使う</button><span class="hint">終局したらそのまま記録できます</span></div>';
   if(isTemp(s))h+='<div class="notice tmpnote"><p><b>一時保存の対局日です。'+fmtDate(s.expires)+'に自動で消えます。</b>成績・ランキングには入りません（精算はそのまま使えます）。</p>'+(w?'<button class="btn sm" data-act="keep-forever">ずっと残す</button>':'')+'</div>';
   else if(hasGuest(s))h+='<p class="notice">ゲストがいる日なので、この日の記録は成績・ランキングには入りません（精算はそのまま使えます）。</p>';
   const due=seatDue(s);
@@ -1729,7 +1731,7 @@ const T_WIND='東南西北',T_ROUND=['東1','東2','東3','東4','南1','南2','
 const T_SEAT=['手前','右','向かい','左'],T_ROT=[0,-90,180,90];
 const T_START=25000,T_FUS=[20,25,30,40,50,60,70,80,90,100,110];
 const T_LIM=[['満貫',2000],['跳満',3000],['倍満',4000],['三倍満',6000],['数え役満',8000]];
-const T_RULES={tobi:true,west:true};
+const T_RULES={tobi:true,west:true,tsumoson:false,shiba:false,hb3:500};
 let tSetupSid=null,tSetupNote='';
 const tRules=()=>Object.assign({},T_RULES,T&&T.rules||{});
 const T_YK=['役満','W役満','T役満','4倍役満'];
@@ -1740,19 +1742,27 @@ function gsSave(){try{if(GS)localStorage.setItem('mj-guest',JSON.stringify(GS));
 let GS=gsLoad();
 const tPN=id=>GS&&GS.names&&GS.names[id]!=null?GS.names[id]:pName(id);
 const tSes=()=>!T?null:T.guest?GS:T.sid?data.sessions.find(x=>x.id===T.sid)||null:null;
-function gsRuleDraft(){try{const x=JSON.parse(localStorage.getItem('mj-guest-rule'));if(x)return normRule(x,4);}catch(e){}return normRule(null,4);}
+function gsRuleDraft(m){m=m===3?3:4;try{const x=JSON.parse(localStorage.getItem(m===3?'mj-guest-rule3':'mj-guest-rule'));if(x)return normRule(x,m);}catch(e){}return normRule(null,m);}
 const tCanRec=()=>!!(T&&T.guest)||canWrite===true;
 const tSesWhere=ses=>ses&&ses.id==='guest'?'スコアシートの':shortDate(ses.date)+'の';
 const tStart=()=>T&&T.start||T_START;
+/* 三麻：T.n=3、T.slot＝各プレイヤーが座る場所（0手前・1右・2向かい・3左）。四麻はそのまま0〜3 */
+const tN=()=>T&&T.n||4;
+const tIdx=()=>tN()===3?[0,1,2]:[0,1,2,3];
+const tSlot=i=>T&&T.slot?T.slot[i]:i;
+const tOthers=i=>tIdx().slice(1).map(k=>(i+k)%tN());
+const tZero=()=>tIdx().map(()=>0);
+const tRoundName=r=>'東南西北'[Math.floor(r/tN())]+(r%tN()+1);
+const tSouthEnd=()=>2*tN(),tWestEnd=()=>3*tN();
 const tRoot=document.createElement('div');tRoot.id='tbl';tRoot.hidden=true;document.body.appendChild(tRoot);
 function tLoad(){try{T=JSON.parse(localStorage.getItem('mj-table'))||null;}catch(e){T=null;}if(T&&!Array.isArray(T.hist))T.hist=[];}
 function tSave(){try{localStorage.setItem('mj-table',JSON.stringify(T));}catch(e){}}
 const c100=x=>Math.ceil(x/100)*100;
-const tOya=()=>(T.chicha+T.round%4)%4;
-const tWind=i=>T_WIND[(i-tOya()+4)%4];
+const tOya=()=>(T.chicha+T.round%tN())%tN();
+const tWind=i=>T_WIND[(i-tOya()+tN())%tN()];
 const fP=n=>Number(n).toLocaleString('ja-JP');
 const fD=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toLocaleString('ja-JP');
-const tRoundText=()=>T.ended?'半荘終了':T_ROUND[Math.min(T.round,11)]+'局 '+T.honba+'本場 供託'+T.kyotaku+'本';
+const tRoundText=()=>T.ended?'半荘終了':tRoundName(Math.min(T.round,tWestEnd()-1))+'局 '+T.honba+'本場 供託'+T.kyotaku+'本';
 function tPush(label){T.hist.push({s:JSON.stringify(Object.assign({},T,{hist:null})),label});if(T.hist.length>80)T.hist.shift();}
 
 /* ---------- 点数計算 ---------- */
@@ -1761,7 +1771,22 @@ function tBase(h){
   if(h.lim)return T_LIM.find(l=>l[0]===h.lim)[1];
   const b=h.fu*2**(h.han+2);return b>=1920?2000:b;   // 4翻30符・3翻60符は切り上げ満貫
 }
+/* 三麻の点数（芝棒なし＝1000点単位、芝棒あり＝500点単位で切り上げ）。
+   ツモ損なし：子のツモは「ロンの点数」を子と親で分ける（子＝基本点を切り上げ、親＝残り）。満貫以上は表の値。
+   親のツモはロンの点数の半分ずつ（切り上げ）。ツモ損あり：四麻のツモから北家の分を払わないだけ */
+const tU3=()=>tRules().shiba?500:1000;
+const cU=x=>{const u=tU3();return Math.ceil(x/u-1e-9)*u;};
+function tPay3(base,isOya,tsumo){
+  const R=cU(base*(isOya?6:4));
+  if(!tsumo)return {ron:R};
+  if(isOya)return {all:tRules().tsumoson?cU(base*2):cU(R/2)};
+  if(tRules().tsumoson)return {ko:cU(base),oya:cU(base*2)};
+  if(base>=2000){const LT={2000:[3000,5000],3000:[4000,8000],4000:[6000,10000],6000:[8000,16000]};
+    const t=LT[base]||[12000*base/8000,20000*base/8000];return {ko:t[0],oya:t[1]};}
+  const k=cU(base);return {ko:k,oya:Math.max(tU3(),R-k)};
+}
 function tPayText(base,oya,tsumo){
+  if(tN()===3){const p=tPay3(base,oya,tsumo);return p.ron!=null?fP(p.ron):p.all!=null?fP(p.all)+'オール':fP(p.ko)+'・'+fP(p.oya);}
   if(!tsumo)return fP(c100(base*(oya?6:4)));
   return oya?fP(c100(base*2))+'オール':fP(c100(base))+'・'+fP(c100(base*2));
 }
@@ -1775,8 +1800,28 @@ function tHandLabel(h){
   if(h.lim)return h.lim;
   return h.han+'翻'+h.fu+'符'+(tBase(h)===2000?'（満貫）':'');
 }
+function tAgari3(w,tsumo,from,h,o){
+  const d=tZero(),oya=tOya(),isOya=w===oya,hb=o.honba?T.honba:0,H=tRules().hb3||500,shiba=tRules().shiba;
+  const pao=h.yk&&h.pao!=null?h.pao:null;
+  const pm=pao!=null?Math.min(h.pm||h.yk,h.yk):0;
+  const nb=h.yk?8000*(h.yk-pm):tBase(h),pb=8000*pm;
+  const add={};const owe=(i,a)=>{add[i]=(add[i]||0)+a;};
+  if(tsumo){
+    if(nb>0){const p=tPay3(nb,isOya,true);tOthers(w).forEach(i=>owe(i,p.all!=null?p.all:(i===oya?p.oya:p.ko)));}
+    if(pb>0)owe(pao,cU(pb*(isOya?6:4)));
+    if(pao!=null)owe(pao,2*H*hb);else tOthers(w).forEach(i=>owe(i,H*hb));
+  }else{
+    if(nb>0)owe(from,tPay3(nb,isOya,false).ron);
+    if(pb>0){const full=cU(pb*(isOya?6:4));if(pao===from)owe(from,full);else{owe(from,full/2);owe(pao,full/2);}}
+    owe(from,2*H*hb);
+  }
+  for(const i in add){const a=shiba?add[i]:Math.ceil(add[i]/1000)*1000;d[i]-=a;d[w]+=a;}  // 芝棒なしは1000点単位に切り上げ
+  if(o.kyotaku)d[w]+=o.kyotaku*1000;
+  return d;
+}
 function tAgari(w,tsumo,from,h,o){
   o=o||{honba:true,kyotaku:T.kyotaku};
+  if(tN()===3)return tAgari3(w,tsumo,from,h,o);
   const d=[0,0,0,0],oya=tOya(),isOya=w===oya,hb=o.honba?T.honba:0;
   const pao=h.yk&&h.pao!=null?h.pao:null;
   const pm=pao!=null?Math.min(h.pm||h.yk,h.yk):0;
@@ -1796,52 +1841,53 @@ function tAgari(w,tsumo,from,h,o){
 }
 /* ダブロン・トリロン：放銃者から近い順。積み棒は全員に。
    リーチ棒は、リーチしていた和了者には自分の分が戻り、残り（放銃者・ほかの人・持ち越し分）は一番近い人 */
-function tWinOrder(s){return s.how==='tsumo'?s.wins.slice():s.wins.slice().sort((a,b)=>((a.w-s.from+4)%4)-((b.w-s.from+4)%4));}
+function tWinOrder(s){const n=tN();return s.how==='tsumo'?s.wins.slice():s.wins.slice().sort((a,b)=>((a.w-s.from+n)%n)-((b.w-s.from+n)%n));}
 function tSticks(ws){const back=ws.slice(1).filter(x=>T.riichi[x.w]).length;return ws.map((x,k)=>k===0?T.kyotaku-back:(T.riichi[x.w]?1:0));}
 function tAgariAll(s){
-  const tsumo=s.how==='tsumo',ws=tWinOrder(s),st=tSticks(ws),d=[0,0,0,0];
-  ws.forEach((x,k)=>{const e=tAgari(x.w,tsumo,s.from,tHandOf(x),{honba:true,kyotaku:st[k]});for(let i=0;i<4;i++)d[i]+=e[i];});
+  const tsumo=s.how==='tsumo',ws=tWinOrder(s),st=tSticks(ws),d=tZero();
+  ws.forEach((x,k)=>{const e=tAgari(x.w,tsumo,s.from,tHandOf(x),{honba:true,kyotaku:st[k]});tIdx().forEach(i=>{d[i]+=e[i];});});
   return d;
 }
 function tRyukyoku(ten){
-  const d=[0,0,0,0],n=ten.filter(Boolean).length;
-  if(n>0&&n<4)for(let i=0;i<4;i++)d[i]=ten[i]?3000/n:-3000/(4-n);
+  const N=tN(),P=N===3?2000:3000,d=tZero(),n=ten.filter(Boolean).length;   // ノーテン罰符：四麻は場に3000点、三麻は2000点
+  if(n>0&&n<N)tIdx().forEach(i=>{d[i]=ten[i]?P/n:-P/(N-n);});
   return d;
 }
 /* トビ：0点未満の人が出たらそこで終了（0点ちょうどは続行） */
 function tTobiCheck(by){
   if(!tRules().tobi||T.ended)return;
-  const b=[0,1,2,3].filter(i=>T.scores[i]<0);if(!b.length)return;
+  const b=tIdx().filter(i=>T.scores[i]<0);if(!b.length)return;
   T.tobis=b.map(i=>({i,by:by==null||by===i?null:by}));tFinish('tobi');
 }
 /* 局を進める。終わったら供託をトップに */
 function tAdvance(renchan){
-  T.riichi=[false,false,false,false];
+  T.riichi=tIdx().map(()=>false);
   if(renchan)T.honba++;else{T.round++;}
 }
 /* 終局の判定（西入あり）：南4局が終わって誰も返し点（30,000点）に届いていなければ西入。
    西場では、和了で誰かが返し点以上になったら即終了（流局のノーテン罰符で届いても続行）。西4局が終わったら終了 */
-const tGoal=()=>{const s=tSes();return s&&s.rule&&s.rule.ret||30000;};
+const tGoal=()=>{const s=tSes();return s&&s.rule&&s.rule.ret||(tN()===3?40000:30000);};
 function tEndCheck(prev,byAgari){
   if(T.ended)return;
-  if(!tRules().west){if(T.round>=8)tFinish();return;}
+  const SE=tSouthEnd();
+  if(!tRules().west){if(T.round>=SE)tFinish();return;}
   const over=T.scores.some(x=>x>=tGoal());
-  if(prev<=7){if(T.round>=8){if(over)tFinish();else{T.west=true;toast('誰も'+fP(tGoal())+'点に届いていないので西入です');}}return;}
+  if(prev<SE){if(T.round>=SE){if(over)tFinish();else{T.west=true;toast('誰も'+fP(tGoal())+'点に届いていないので西入です');}}return;}
   if(byAgari&&over)return tFinish('west');
-  if(T.round>=12)tFinish();
+  if(T.round>=tWestEnd())tFinish();
 }
 function tFinish(reason){
   T.ended=true;T.bonus=null;T.reason=reason||'';
   if(T.kyotaku>0){
     const max=Math.max(...T.scores);
-    const tops=[0,1,2,3].filter(i=>T.scores[i]===max).sort((a,b)=>((a-T.chicha+4)%4)-((b-T.chicha+4)%4));
+    const N=tN(),tops=tIdx().filter(i=>T.scores[i]===max).sort((a,b)=>((a-T.chicha+N)%N)-((b-T.chicha+N)%N));
     const all=T.kyotaku*1000,each=Math.floor(all/tops.length/100)*100;let rest=all-each*tops.length;
     tops.forEach(i=>{T.scores[i]+=each;});T.scores[tops[0]]+=rest;
     T.bonus={to:tops,pt:all};T.kyotaku=0;
   }
 }
 function tDeltaRow(d){
-  return '<div class="tdrow">'+[0,1,2,3].map(i=>'<span><em>'+esc(T.names[i])+'</em><b class="'+(d[i]>0?'up':d[i]<0?'dn':'')+'">'+fD(d[i])+'</b></span>').join('')+'</div>';
+  return '<div class="tdrow" style="grid-template-columns:repeat('+tN()+',1fr)">'+tIdx().map(i=>'<span><em>'+esc(T.names[i])+'</em><b class="'+(d[i]>0?'up':d[i]<0?'dn':'')+'">'+fD(d[i])+'</b></span>').join('')+'</div>';
 }
 
 /* ---------- 画面 ---------- */
@@ -1849,7 +1895,7 @@ function tPanel(i){
   const oya=tOya(),sc=T.scores[i];
   const tags=(i===oya?'<span class="toya">親</span>':'')+(i===T.chicha?'<span class="tchi">起家</span>':'')+(T.riichi[i]?'<span class="trii"><i></i>リーチ</span>':'');
   const box='<span class="twb'+(i===oya?' oya':'')+'">'+tWind(i)+'</span><span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'" id="tsc-'+i+'">'+sc+'</span>';
-  return '<div class="tslot s'+i+'"><div class="tp'+(T.riichi[i]?' ri':'')+'" style="--r:'+T_ROT[i]+'deg"><div class="ttags">'+tags+'</div>'
+  return '<div class="tslot s'+tSlot(i)+'"><div class="tp'+(T.riichi[i]?' ri':'')+'" style="--r:'+T_ROT[tSlot(i)]+'deg"><div class="ttags">'+tags+'</div>'
     +'<div class="tbox">'+box+'<button class="tdiff" data-hold="'+i+'" aria-label="押している間、この人との点差を表示">±</button></div>'
     +'<div class="tbtns"><button class="tb agari" data-t="agari" data-i="'+i+'">和了</button><button class="tb riichi'+(T.riichi[i]?' on':'')+'" data-t="riichi" data-i="'+i+'">'+(T.riichi[i]?'リーチ中':'リーチ')+'</button></div></div></div>';
 }
@@ -1857,53 +1903,67 @@ function tBoard(){
   const info='<span class="tinfo">'+tRoundText()+'</span>';
   return '<div class="tboard'+(tFx&&tFx.lv>=2?' shake':'')+'">'
     +'<div class="tbar top">'+info+'</div>'
-    +[0,1,2,3].map(tPanel).join('')
+    +tIdx().map(tPanel).join('')
+    +[0,1,2,3].filter(x=>!tIdx().some(i=>tSlot(i)===x)).map(x=>'<div class="tslot s'+x+' tempty-seat"><div class="tp" style="--r:'+T_ROT[x]+'deg"><span>空席</span></div></div>').join('')
     +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
-      +[0,1,2,3].map(i=>T.riichi[i]?'<i class="tstk k'+i+'"></i>':'').join('')
-      +'<span class="tc-r">'+(T.ended?'終了':T_ROUND[Math.min(T.round,11)])+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/4</span><span class="tc-m">'+(T.ended?'結果・記録':'メニュー')+'</span></button>'
+      +tIdx().map(i=>T.riichi[i]?'<i class="tstk k'+tSlot(i)+'"></i>':'').join('')
+      +'<span class="tc-r">'+(T.ended?'終了':tRoundName(Math.min(T.round,tWestEnd()-1)))+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/'+tSeatMax()+'</span><span class="tc-m">'+(T.ended?'結果・記録':'メニュー')+'</span></button>'
     +'<div class="tbar bot">'+(GUEST_ONLY?'<button class="tcorner" data-t="sheet">スコアシート</button>':'<button class="tcorner" data-t="exit">← 戻る</button>')+info+'<button class="tcorner" data-t="dice">サイコロ</button></div>'
     +'</div>';
 }
-function tSetupSessions(){return data.sessions.filter(s=>s.mode===4&&s.members.length>=4).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,8);}
+function tSetupSessions(){return data.sessions.filter(s=>s.members.length>=s.mode).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,8);}
+/* 始める前の画面で選んでいる人数・空席 */
+const tSetMode=()=>{if(tSetupSid&&tSetupSid!=='guest'&&!GUEST_ONLY){const s=data.sessions.find(x=>x.id===tSetupSid);if(s)return s.mode;}if(GS&&(GUEST_ONLY||!tSetupSid||tSetupSid==='guest'))return GS.mode||4;return Number(store.get('mj-table-mode'))===3?3:4;};
+const tSetEmpty=()=>{const v=store.get('mj-table-empty');return v==null?2:Number(v);};
+const tSetSlots=()=>tSetMode()===3?[0,1,2,3].filter(x=>x!==tSetEmpty()):[0,1,2,3];
 function tSetup(){
   const guest=GUEST_ONLY||!tSetupSid||tSetupSid==='guest';
   const ses=guest?null:data.sessions.find(x=>x.id===tSetupSid)||null;
-  const chi=Number(store.get('mj-table-chi'))||0;
-  const seatSel=(members,seat,nm)=>[2,3,1,0].map(i=>'<label class="tseat q'+i+'"><span>'+T_SEAT[i]+(i===0?'（スマホの手前）':'')+'</span><select class="tin" id="t-p'+i+'">'+members.map(id=>'<option value="'+id+'"'+(seat[i]===id?' selected':'')+'>'+esc(nm(id))+'</option>').join('')+'</select></label>').join('');
+  const mode=tSetMode(),slots=tSetSlots(),empty=mode===3?tSetEmpty():-1;
+  let chi=Number(store.get('mj-table-chi'))||0;if(!slots.includes(chi))chi=slots[0];
+  const lab=x=>'<span>'+T_SEAT[x]+(x===0?'（スマホの手前）':'')+'</span>';
+  const emptyBox=x=>'<label class="tseat q'+x+'">'+lab(x)+'<span class="tin tempty-in">空席</span></label>';
+  const seatSel=(members,seat,nm)=>[2,3,1,0].map(x=>x===empty?emptyBox(x):'<label class="tseat q'+x+'">'+lab(x)+'<select class="tin" id="t-p'+x+'">'+members.map(id=>'<option value="'+id+'"'+(seat[slots.indexOf(x)]===id?' selected':'')+'>'+esc(nm(id))+'</option>').join('')+'</select></label>').join('');
   let seats,head='';
   if(ses){
     let seat=null;try{seat=JSON.parse(localStorage.getItem('mj-table-seat-'+ses.id));}catch(e){}
-    if(!Array.isArray(seat)||seat.length!==4||seat.some(p=>!ses.members.includes(p)))seat=ses.members.slice(0,4);
+    if(!Array.isArray(seat)||seat.length!==mode||seat.some(p=>!ses.members.includes(p)))seat=ses.members.slice(0,mode);
     seats=seatSel(ses.members,seat,pName);
-    head='<p class="tses"><b>'+fmtDate(ses.date)+'</b>の対局日・次は半荘'+(totalGames(ses)+1)+'</p>';
+    head='<p class="tses"><b>'+fmtDate(ses.date)+'</b>の対局日（'+(mode===3?'三麻':'四麻')+'）・次は半荘'+(totalGames(ses)+1)+'</p>';
   }else if(GS){
-    let seat=Array.isArray(GS.seat)&&GS.seat.length===4?GS.seat:GS.members.slice();
+    let seat=Array.isArray(GS.seat)&&GS.seat.length===mode?GS.seat:GS.members.slice();
     seats=seatSel(GS.members,seat,tPN);
     const n=totalGames(GS);
-    head='<div class="tgs"><p><b>その場限りのスコアシート</b>　'+(n?'半荘'+n+'回分':'まだ記録なし')+'（'+shortDate(GS.date)+'に開始）</p>'
+    head='<div class="tgs"><p><b>その場限りのスコアシート（'+(mode===3?'三麻':'四麻')+'）</b>　'+(n?'半荘'+n+'回分':'まだ記録なし')+'（'+shortDate(GS.date)+'に開始）</p>'
       +'<p class="tnote">'+esc(ruleText(GS))+'</p>'
       +'<div class="trow">'+tB('sheet','スコアシートを見る')+tB('grule','スコアのルールを変える')+tB('gs-new','新しいスコアシートにする')+'</div></div>';
   }else{
     let names=[];try{names=JSON.parse(localStorage.getItem('mj-table-names'))||[];}catch(e){}
-    seats=[2,3,1,0].map(i=>'<label class="tseat q'+i+'"><span>'+T_SEAT[i]+(i===0?'（スマホの手前）':'')+'</span><input class="tin" id="t-n'+i+'" maxlength="12" autocomplete="off" value="'+esc(names[i]||'')+'" placeholder="名前"></label>').join('');
+    seats=[2,3,1,0].map(x=>x===empty?emptyBox(x):'<label class="tseat q'+x+'">'+lab(x)+'<input class="tin" id="t-n'+x+'" maxlength="12" autocomplete="off" value="'+esc(names[x]||'')+'" placeholder="名前"></label>').join('');
     head='<div class="tgs"><p><b>その場限りのスコアシート</b></p><p class="tnote">名前はその場限りで、点数とスコアはこのスマホだけに残ります（スコア帳には残りません）。終わったら消せます。</p>'
-      +'<p class="tnote">スコアのルール：'+esc(ruleText({rule:gsRuleDraft()}))+'</p><div class="trow">'+tB('grule','スコアのルールを変える')+'</div></div>';
+      +'<p class="tlbl">人数</p><div class="trow">'+tB('tmode','四麻',mode===4,' data-v="4"')+tB('tmode','三麻',mode===3,' data-v="3"')+'</div>'
+      +'<p class="tnote">スコアのルール：'+esc(ruleText({rule:gsRuleDraft(mode)}))+'</p><div class="trow">'+tB('grule','スコアのルールを変える')+'</div></div>';
   }
   const list=GUEST_ONLY?[]:tSetupSessions();if(ses&&!list.includes(ses))list.unshift(ses);
   let r=T_RULES;try{r=Object.assign({},T_RULES,JSON.parse(localStorage.getItem('mj-table-rules'))||{});}catch(e){}
   const pick=GUEST_ONLY?'':'<p class="tlbl">スコア帳の対局日とつなぐ</p><select class="tin" id="t-ses"><option value="guest"'+(guest?' selected':'')+'>つながない（その場限りのスコアシート）</option>'
-    +list.map(x=>'<option value="'+x.id+'"'+(ses&&ses.id===x.id?' selected':'')+'>'+shortDate(x.date)+'　'+esc(x.members.map(pName).join('・'))+'</option>').join('')+'</select>';
-  const rules='<p class="tlbl">西入</p><div class="trow" id="t-west">'+tB('rule','あり（南4局で誰も30,000点に届いていなければ）',r.west,' data-v="1"')+tB('rule','なし',!r.west,' data-v="0"')+'</div>'
-    +'<p class="tlbl">トビ</p><div class="trow" id="t-tobi">'+tB('rule','あり（0点未満で終了）',r.tobi,' data-v="1"')+tB('rule','なし',!r.tobi,' data-v="0"')+'</div>'
-    +'<p class="tnote">点数計算はMリーグルールがベースです（切り上げ満貫・途中流局なし・南4局まで、西入あり）。ダブロン・トリロンあり（積み棒は全員に。リーチ棒はリーチした和了者に戻り、残りは放銃者に近い人が取る）。数え役満あり、ダブル役満と包あり。南4局の流局やトビで終わったときに残っていた供託はトップが取ります。</p>'
-    +'';
+    +list.map(x=>'<option value="'+x.id+'"'+(ses&&ses.id===x.id?' selected':'')+'>'+shortDate(x.date)+'　'+(x.mode===3?'三麻':'四麻')+'　'+esc(x.members.map(pName).join('・'))+'</option>').join('')+'</select>';
+  const goal=mode===3?'40,000':'30,000';
+  const r3=mode===3?'<p class="tlbl">ツモ損</p><div class="trow" id="t-tsumoson">'+tB('rule','なし',!r.tsumoson,' data-v="0"')+tB('rule','あり',r.tsumoson,' data-v="1"')+'</div>'
+      +'<p class="tlbl">芝棒（500点棒）</p><div class="trow" id="t-shiba">'+tB('rule','なし（1000点単位に切り上げ）',!r.shiba,' data-v="0"')+tB('rule','あり（500点単位）',r.shiba,' data-v="1"')+'</div>'
+      +'<p class="tlbl">本場</p><div class="trow" id="t-hb3">'+tB('rule','1本場1000点（ツモは500点ずつ）',r.hb3!==1000,' data-v="500"')+tB('rule','1本場2000点（ツモは1000点ずつ）',r.hb3===1000,' data-v="1000"')+'</div>'
+      +'<p class="tnote">三麻は、ロンもツモも1000点単位（芝棒ありなら500点単位）に切り上げ。ツモ損なしの子のツモは、ロンの点数を子と親で分けます。ノーテン罰符は場に2000点です。</p>':'';
+  const rules='<p class="tlbl">西入</p><div class="trow" id="t-west">'+tB('rule','あり（南'+mode+'局で誰も'+goal+'点に届いていなければ）',r.west,' data-v="1"')+tB('rule','なし',!r.west,' data-v="0"')+'</div>'
+    +'<p class="tlbl">トビ</p><div class="trow" id="t-tobi">'+tB('rule','あり（0点未満で終了）',r.tobi,' data-v="1"')+tB('rule','なし',!r.tobi,' data-v="0"')+'</div>'+r3
+    +'<p class="tnote">点数計算はMリーグルールがベースです（切り上げ満貫・途中流局なし・南'+mode+'局まで、西入あり）。ダブロン・トリロンあり（積み棒は全員に。リーチ棒はリーチした和了者に戻り、残りは放銃者に近い人が取る）。数え役満あり、ダブル役満と包あり。南'+mode+'局の流局やトビで終わったときに残っていた供託はトップが取ります。</p>';
   const share=GUEST_ONLY?'':'<p class="tlbl">スコア帳なしで使えるURL（友達に教える用）</p><div class="trow"><input class="tin" id="t-url" readonly value="'+esc(location.origin+location.pathname+'?tsumi')+'">'+tB('copy-url','コピー')+'</div>';
-  const seatsBlock='<p class="tlbl">席順</p><div class="tmap">'+seats+'<span class="tmap-c">卓</span></div>'
-    +'<p class="tlbl">起家</p><div class="trow" id="t-chi">'+T_SEAT.map((x,i)=>'<button class="tbtn" data-t="chi" data-v="'+i+'" aria-pressed="'+(i===chi)+'">'+x+'</button>').join('')+'<button class="tbtn ghost" data-t="chi-rand">ランダム</button></div>'
-    +'<p class="tnote">半荘が終わるたびに、起家は東南西北の向き（反時計回り）に1つずつ回ります。4回回ったら席替えです。</p>';
+  const emptyPick=mode===3?'<p class="tlbl">空席</p><div class="trow" id="t-empty">'+T_SEAT.map((x,i)=>tB('tempty',x,i===empty,' data-v="'+i+'"')).join('')+'</div>':'';
+  const seatsBlock='<p class="tlbl">席順</p><div class="tmap">'+seats+'<span class="tmap-c">卓</span></div>'+emptyPick
+    +'<p class="tlbl">起家</p><div class="trow" id="t-chi">'+slots.map(i=>'<button class="tbtn" data-t="chi" data-v="'+i+'" aria-pressed="'+(i===chi)+'">'+T_SEAT[i]+'</button>').join('')+'<button class="tbtn ghost" data-t="chi-rand">ランダム</button></div>'
+    +'<p class="tnote">半荘が終わるたびに、起家は東南西'+(mode===4?'北':'')+'の向き（反時計回り）に1つずつ回ります。'+(mode===3?6:4)+'半荘で席替えです。</p>';
   return '<div class="tsetup"><div class="tsetup-in">'
     +'<div class="tsh"><b>点数表示（手積み用）</b>'+(GUEST_ONLY?'':'<button class="tbtn" data-t="exit">閉じる</button>')+'</div>'
-    +(tSetupNote?'<div class="tseatnote">'+esc(tSetupNote)+'</div>':'<p class="tnote">スマホを卓の真ん中に置いて使います。4人それぞれの向きに、点数とボタンが出ます。</p>')
+    +(tSetupNote?'<div class="tseatnote">'+esc(tSetupNote)+'</div>':'<p class="tnote">スマホを卓の真ん中に置いて使います。それぞれの向きに、点数とボタンが出ます。</p>')
     +head+seatsBlock+'<button class="tok" data-t="start">始める</button>'
     +'<details class="tmore"'+(guest&&!GS&&!GUEST_ONLY?' open':'')+'><summary>その他の設定（'+(GUEST_ONLY?'':'つなぐ対局日・')+'西入・トビ・ルール）</summary>'+pick+rules+share+'</details>'
     +'</div></div>';
@@ -1919,10 +1979,10 @@ function tAgariSheet(s){
   const i=s.i,tsumo=s.how==='tsumo',c=tCur(s),isOya=c.w===tOya();
   let h='<div class="ttop">'+tHead(esc(T.names[i])+'の和了',i===tOya()?'<span class="tchip">親</span>':'');
   h+='<div class="trow">'+tB('how','ツモ',s.how==='tsumo',' data-v="tsumo"')+tB('how','ロン',s.how==='ron',' data-v="ron"');
-  if(s.how==='ron')h+='<span class="tlbl sep">誰から</span>'+[1,2,3].map(k=>(i+k)%4).map(j=>tB('from',esc(T.names[j]),s.from===j,' data-v="'+j+'"')).join('');
+  if(s.how==='ron')h+='<span class="tlbl sep">誰から</span>'+tOthers(i).map(j=>tB('from',esc(T.names[j]),s.from===j,' data-v="'+j+'"')).join('');
   h+='</div></div>';
   if(s.how==='ron'&&s.from!=null){
-    h+='<div class="trow"><span class="tlbl">ロンした人<small>（ダブロンは追加）</small></span>'+[1,2,3].map(k=>(s.from+k)%4).map(j=>{const x=s.wins.find(y=>y.w===j);
+    h+='<div class="trow"><span class="tlbl">ロンした人<small>（ダブロンは追加）</small></span>'+tOthers(s.from).map(j=>{const x=s.wins.find(y=>y.w===j);
       return '<button class="tbtn win'+(x&&s.cur===j&&s.wins.length>1?' cur':'')+'" data-t="win" data-v="'+j+'" aria-pressed="'+!!x+'">'+esc(T.names[j])+(x?'<small>'+tHandShort(x)+'</small>':'<small>＋追加</small>')+'</button>';}).join('')+'</div>';
   }
   if(s.how){
@@ -1939,7 +1999,7 @@ function tAgariSheet(s){
       h+='<div class="trow"><span class="tlbl">役満</span>'+c.yks.map((p,k)=>'<select class="tin tyk" data-k="'+k+'" aria-label="役満の名前">'+opt(p.name)+'</select>'
           +(c.pao!=null&&c.yks.length>1?tB('ypao','包の役',p.pao,' data-k="'+k+'"'):'')).join('')
         +(c.yks.length<3?tB('yadd','＋役を足す'):'')+'</div>';
-      h+='<div class="trow"><span class="tlbl">包</span>'+tB('pao','なし',c.pao==null,' data-v=""')+[1,2,3].map(k=>(c.w+k)%4).map(j=>tB('pao',esc(T.names[j]),c.pao===j,' data-v="'+j+'"')).join('')+'</div>';
+      h+='<div class="trow"><span class="tlbl">包</span>'+tB('pao','なし',c.pao==null,' data-v=""')+tOthers(c.w).map(j=>tB('pao',esc(T.names[j]),c.pao===j,' data-v="'+j+'"')).join('')+'</div>';
     }
   }
   const ready=s.how&&(tsumo||s.from!=null)&&s.wins.every(x=>tHandOf(x));
@@ -1951,7 +2011,7 @@ function tAgariSheet(s){
     h+='<div class="tfoot"><div class="tprev"><p>'+lines+'</p>'+tDeltaRow(d)+'</div>'
       +'<button class="tok" data-t="agari-ok">この点数で移動する</button></div>';
   }
-  return tSheetBox(i,h);
+  return tSheetBox(tSlot(i),h);
 }
 function tHandOf(x){
   if(x.yks){const ps=x.yks.filter(p=>p.name);if(!ps.length)return null;
@@ -1963,17 +2023,17 @@ function tHandOf(x){
   return null;
 }
 function tRyuEnds(ten){
-  const nr=T.round+(ten[tOya()]?0:1);if(nr<8)return false;
+  const nr=T.round+(ten[tOya()]?0:1),SE=tSouthEnd();if(nr<SE)return false;
   if(!tRules().west)return true;
-  if(T.round>=8)return nr>=12;
+  if(T.round>=SE)return nr>=tWestEnd();
   const d=tRyukyoku(ten);return T.scores.some((x,i)=>x+d[i]>=tGoal());
 }
 function tRyuSheet(s){
   const d=tRyukyoku(s.ten),oya=tOya();
   return tSheetBox(0,tHead('流局')
     +'<p class="tnote">テンパイの人を選んでください（リーチの人は最初から選んであります）。</p>'
-    +'<div class="trow">'+[0,1,2,3].map(i=>tB('ten',esc(T.names[i])+(i===oya?'（親）':''),s.ten[i],' data-v="'+i+'"')).join('')+'</div>'
-    +'<div class="tprev"><p>'+(s.ten[oya]?'親テンパイで連荘':'親ノーテンで親流れ')+'・'+(T.honba+1)+'本場へ'+(T.kyotaku?'・供託'+T.kyotaku+'本は次へ持ち越し':'')+(tRyuEnds(s.ten)?'（ここで半荘終了）':(T.round===7&&!s.ten[oya]&&tRules().west?'（誰も'+fP(tGoal())+'点に届かなければ西入）':''))+'</p>'+tDeltaRow(d)+'</div>'
+    +'<div class="trow">'+tIdx().map(i=>tB('ten',esc(T.names[i])+(i===oya?'（親）':''),s.ten[i],' data-v="'+i+'"')).join('')+'</div>'
+    +'<div class="tprev"><p>'+(s.ten[oya]?'親テンパイで連荘':'親ノーテンで親流れ')+'・'+(T.honba+1)+'本場へ'+(T.kyotaku?'・供託'+T.kyotaku+'本は次へ持ち越し':'')+(tRyuEnds(s.ten)?'（ここで半荘終了）':(T.round===tSouthEnd()-1&&!s.ten[oya]&&tRules().west?'（誰も'+fP(tGoal())+'点に届かなければ西入）':''))+'</p>'+tDeltaRow(d)+'</div>'
     +'<button class="tok" data-t="ryu-ok">流局にする</button>');
 }
 function tTotalsHtml(){
@@ -2007,14 +2067,14 @@ function tLogSheet(){
 function tEditSheet(){
   return tSheetBox(0,tHead('点数・局を直す')
     +'<p class="tnote">チョンボの支払いや、移動の間違いを直すときに使います。</p>'
-    +'<div class="tedit">'+[0,1,2,3].map(i=>'<label><span>'+esc(T.names[i])+'</span><input class="tin num" id="te-'+i+'" inputmode="numeric" value="'+T.scores[i]+'"></label>').join('')
-    +'<label><span>局</span><select class="tin" id="te-r">'+T_ROUND.map((r,k)=>'<option value="'+k+'"'+(k===Math.min(T.round,11)?' selected':'')+'>'+r+'局</option>').join('')+'</select></label>'
+    +'<div class="tedit">'+tIdx().map(i=>'<label><span>'+esc(T.names[i])+'</span><input class="tin num" id="te-'+i+'" inputmode="numeric" value="'+T.scores[i]+'"></label>').join('')
+    +'<label><span>局</span><select class="tin" id="te-r">'+Array.from({length:tWestEnd()},(_,k)=>'<option value="'+k+'"'+(k===Math.min(T.round,tWestEnd()-1)?' selected':'')+'>'+tRoundName(k)+'局</option>').join('')+'</select></label>'
     +'<label><span>本場</span><input class="tin num" id="te-h" inputmode="numeric" value="'+T.honba+'"></label>'
     +'<label><span>供託（本）</span><input class="tin num" id="te-k" inputmode="numeric" value="'+T.kyotaku+'"></label></div>'
     +'<p class="msg" id="te-msg"></p><button class="tok" data-t="edit-ok">保存</button>');
 }
 function tEndSheet(){
-  const ord=[0,1,2,3].sort((a,b)=>T.scores[b]-T.scores[a]||((a-T.chicha+4)%4)-((b-T.chicha+4)%4));
+  const N=tN(),ord=tIdx().sort((a,b)=>T.scores[b]-T.scores[a]||((a-T.chicha+N)%N)-((b-T.chicha+N)%N));
   const bc=tBookCalc(),cls=v=>v>0?'up':v<0?'dn':'';
   let h=tHead('半荘終了')+'<ol class="tres">'+ord.map((i,k)=>{const x=bc.r[bc.ids[i]]||{pt:0,shugi:0},sh=x.shugi||0,tot=r1(x.pt);
     return '<li><span class="tpos">'+(k+1)+'</span><span class="tnm2">'+esc(T.names[i])+'<small>'+fP(T.scores[i])+'点</small></span>'
@@ -2048,8 +2108,8 @@ function tEndSheet(){
   return tSheetBox(0,h);
 }
 function tBookCalc(){
-  const real=tSes(),ses=real||{mode:4,rule:normRule(null,4),members:['p0','p1','p2','p3']};
-  const ids=real&&T.pids&&T.pids.every(Boolean)?T.pids:['p0','p1','p2','p3'];
+  const real=tSes(),ses=real||{mode:tN(),rule:normRule(null,tN()),members:['p0','p1','p2','p3'].slice(0,tN())};
+  const ids=real&&T.pids&&T.pids.every(Boolean)?T.pids:['p0','p1','p2','p3'].slice(0,tN());
   if(real&&real.id==='guest'&&!real.members.length)real.members=ids;
   const keep=T.pids;T.pids=ids;const g=tGame(ses);T.pids=keep;
   let r={};try{r=gameResult(ses,g);}catch(e){}
@@ -2063,24 +2123,25 @@ function tGame(ses){
   return game;
 }
 const tSeatN=()=>T.seatN||1;
-function tNextSub(){return tSeatN()>=4?'次は席替え':'次の起家は'+esc(T.names[(T.chicha+1)%4]);}
+const tSeatMax=()=>{const s=tSes();return s?seatEvery(s):tN()===3?6:4;};
+function tNextSub(){return tSeatN()>=tSeatMax()?'次は席替え':'次の起家は'+esc(T.names[(T.chicha+1)%tN()]);}
 function tOyaStopSheet(i){
-  const rank=1+[0,1,2,3].filter(j=>T.scores[j]>T.scores[i]).length;
-  return tSheetBox(i,'<div class="tsh"><b>ラス親の和了</b></div>'
+  const rank=1+tIdx().filter(j=>T.scores[j]>T.scores[i]).length;
+  return tSheetBox(tSlot(i),'<div class="tsh"><b>ラス親の和了</b></div>'
     +'<p class="tnote">'+esc(T.names[i])+'は今 '+fP(T.scores[i])+'点で'+rank+'位です。連荘して続けるか、ここでアガリやめにするか選んでください。</p>'
     +'<div class="tfoot"><button class="tok" data-t="oya-go" style="background:#3a3a3c">連荘する<br><small>南4局 '+T.honba+'本場へ</small></button>'
     +'<button class="tok" data-t="oya-stop">アガリやめ<br><small>ここで半荘終了</small></button></div>');
 }
-const UMA_PRESETS=[['うちと同じ（+50/+10/−10/−30）',[10,-10,-30]],['10-30',[10,-10,-30]],['10-20',[10,-10,-20]],['5-10',[5,-5,-10]],['なし',[0,0,0]]];
+const UMA_PRESETS={4:[['10-30',[10,-10,-30]],['10-20',[10,-10,-20]],['5-10',[5,-5,-10]],['なし',[0,0,0]]],3:[['うちと同じ（0/−20）',[0,-20]],['5-10',[-5,-10]],['10-20',[-10,-20]],['なし',[0,0]]]};
 function tRuleSheet(){
-  const r=GS?GS.rule:gsRuleDraft();
+  const m=GS?GS.mode||4:tSetMode(),r=GS?GS.rule:gsRuleDraft(m);
   const num=(id,v,label,unit,step)=>'<label><span>'+label+'</span><span class="tunit"><input class="tin num" id="'+id+'" inputmode="decimal" value="'+v+'">'+(unit||'')+'</span></label>';
   return tSheetBox(0,tHead('スコアのルール')
     +'<p class="tnote">'+(GS&&GS.games.length?'変えると、これまでの半荘もこのルールで計算し直します。':'スコアシートのスコアの計算に使います。')+'</p>'
     +'<div class="tedit">'+num('gr-start',r.start,'持ち点','点')+num('gr-ret',r.ret,'返し点','点')+'</div>'
-    +'<p class="tlbl">順位点（ウマ）</p><div class="trow">'+UMA_PRESETS.slice(1).map((u,k)=>tB('uma',u[0],undefined,' data-v="'+u[1].join(',')+'"')).join('')+'</div>'
-    +'<div class="tedit">'+num('gr-u2',r.uma[1],'2位')+num('gr-u3',r.uma[2],'3位')+num('gr-u4',r.uma[3],'4位')+'</div>'
-    +'<p class="tnote">1位は、ほかの3人の合計から自動で決まります（オカ込み）。</p>'
+    +'<p class="tlbl">順位点（ウマ）</p><div class="trow">'+UMA_PRESETS[m].map(u=>tB('uma',u[0],undefined,' data-v="'+u[1].join(',')+'"')).join('')+'</div>'
+    +'<div class="tedit">'+num('gr-u2',r.uma[1],'2位')+num('gr-u3',r.uma[2],'3位')+(m===4?num('gr-u4',r.uma[3],'4位'):'')+'</div>'
+    +'<p class="tnote">1位は、ほかの'+(m-1)+'人の合計から自動で決まります（オカ込み）。</p>'
     +'<p class="tlbl">小数点</p><div class="trow" id="gr-frac">'+[['trunc','なし（100点の位は切り捨て）'],['dec','あり（0.1単位）'],['round56','五捨六入']].map(x=>tB('rule',x[1],r.frac===x[0],' data-v="'+x[0]+'"')).join('')+'</div>'
     +'<div class="tedit">'+num('gr-tobi',r.tobi,'トビ（飛ばした人へ）','点')+num('gr-shugi',r1(r.shugi/r.chip),'役満祝儀（オール）','枚')+num('gr-chip',r.chip,'チップ1枚','点')+'</div>'
     +'<p class="msg" id="gr-msg"></p><button class="tok" data-t="grule-ok">このルールにする</button>');
@@ -2119,12 +2180,21 @@ function tDiceSheet(s){
   return tSheetBox(0,tHead('サイコロ')+'<div class="tdice"><span>'+F[s.a-1]+'</span><span>'+F[s.b-1]+'</span></div><p class="tdsum">'+(s.a+s.b)+'</p><button class="tok" data-t="dice">もう一度ふる</button>');
 }
 function tConfirmSheet(seat,title,text,okAct,okLabel){return tSheetBox(seat,tHead(title)+'<p class="tnote">'+text+'</p><button class="tok" data-t="'+okAct+'">'+okLabel+'</button>');}
+function tReadRules(){
+  let r=T_RULES;try{r=Object.assign({},T_RULES,JSON.parse(localStorage.getItem('mj-table-rules'))||{});}catch(e){}
+  const v=id=>{const b=document.querySelector('#'+id+' [aria-pressed="true"]');return b?b.dataset.v:null;};
+  const o=Object.assign({},r);
+  if(v('t-tobi')!=null)o.tobi=v('t-tobi')==='1';if(v('t-west')!=null)o.west=v('t-west')==='1';
+  if(v('t-tsumoson')!=null)o.tsumoson=v('t-tsumoson')==='1';if(v('t-shiba')!=null)o.shiba=v('t-shiba')==='1';if(v('t-hb3')!=null)o.hb3=Number(v('t-hb3'));
+  return o;
+}
 function tKeepDraft(){
-  const ins=[0,1,2,3].map(i=>document.getElementById('t-n'+i));
-  if(ins.every(Boolean)){try{localStorage.setItem('mj-table-names',JSON.stringify(ins.map(x=>x.value.trim())));}catch(e){}}
+  const ins=[0,1,2,3].map(i=>document.getElementById('t-n'+i));  // 空席は入力欄がない
+  if(ins.some(Boolean)){let old=[];try{old=JSON.parse(localStorage.getItem('mj-table-names'))||[];}catch(e){}
+    try{localStorage.setItem('mj-table-names',JSON.stringify(ins.map((x,i)=>x?x.value.trim():old[i]||'')));}catch(e){}}
   const cb=document.querySelector('#t-chi [aria-pressed="true"]');if(cb)store.set('mj-table-chi',cb.dataset.v);
   const tb=document.querySelector('#t-tobi [aria-pressed="true"]'),wb=document.querySelector('#t-west [aria-pressed="true"]');
-  if(tb&&wb){try{localStorage.setItem('mj-table-rules',JSON.stringify({tobi:tb.dataset.v==='1',west:wb.dataset.v==='1'}));}catch(e){}}
+  if(tb&&wb){try{localStorage.setItem('mj-table-rules',JSON.stringify(tReadRules()));}catch(e){}}
 }
 function tRender(){
   if(!T||!T.names){tKeepDraft();const k=tSheet&&tSheet.k;
@@ -2133,7 +2203,7 @@ function tRender(){
   let sh='';
   if(tSheet){const s=tSheet;
     sh=s.k==='agari'?tAgariSheet(s):s.k==='ryu'?tRyuSheet(s):s.k==='menu'?tMenuSheet():s.k==='log'?tLogSheet():s.k==='edit'?tEditSheet():s.k==='end'?tEndSheet():s.k==='dice'?tDiceSheet(s)
-      :s.k==='rcancel'?tConfirmSheet(s.i,esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
+      :s.k==='rcancel'?tConfirmSheet(tSlot(s.i),esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
       :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
       :s.k==='sheet'?tSheetView()
       :s.k==='grule'?tRuleSheet()
@@ -2155,36 +2225,35 @@ const TA={
   close(){tSheet=null;tRender();},
   chi(b){document.querySelectorAll('#t-chi [data-t="chi"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
   rule(b){b.parentElement.querySelectorAll('[data-t="rule"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
-  'chi-rand'(){const v=Math.floor(Math.random()*4);document.querySelectorAll('#t-chi [data-t="chi"]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.v)===v)));toast('起家は'+T_SEAT[v]+'の人です');},
+  tmode(b){tKeepDraft();store.set('mj-table-mode',b.dataset.v);tRender();},
+  tempty(b){tKeepDraft();store.set('mj-table-empty',b.dataset.v);tRender();},
+  'chi-rand'(){const sl=tSetSlots(),v=sl[Math.floor(Math.random()*sl.length)];document.querySelectorAll('#t-chi [data-t="chi"]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.v)===v)));toast('起家は'+T_SEAT[v]+'の人です');},
   start(){
     const guest=GUEST_ONLY||!tSetupSid||tSetupSid==='guest';
     const ses=guest?null:data.sessions.find(x=>x.id===tSetupSid)||null;
+    const mode=tSetMode(),slots=tSetSlots();
     let names,pids;
+    const pick=()=>{const v=slots.map(x=>$('#t-p'+x).value);if(new Set(v).size<v.length){toast('同じ人が2つの席に入っています');return null;}return v;};
     if(guest){
-      if(GS){pids=[0,1,2,3].map(i=>$('#t-p'+i).value);if(new Set(pids).size<4)return toast('同じ人が2つの席に入っています');}
+      if(GS){pids=pick();if(!pids)return;}
       else{
-        names=[0,1,2,3].map(i=>($('#t-n'+i).value||'').trim()||T_SEAT[i]);
-        if(new Set(names).size<4)return toast('名前が重なっています');
-        try{localStorage.setItem('mj-table-names',JSON.stringify(names));}catch(e){}
-        GS={id:'guest',date:todayStr(),created:Date.now(),mode:4,rule:gsRuleDraft(),rate:0,members:['g0','g1','g2','g3'],names:{g0:names[0],g1:names[1],g2:names[2],g3:names[3]},games:[],chips:{},memo:''};
-        pids=GS.members.slice();
+        names=slots.map(x=>($('#t-n'+x).value||'').trim()||T_SEAT[x]);
+        if(new Set(names).size<names.length)return toast('名前が重なっています');
+        tKeepDraft();
+        const mem=names.map((_,k)=>'g'+k),nm={};mem.forEach((id,k)=>{nm[id]=names[k];});
+        GS={id:'guest',date:todayStr(),created:Date.now(),mode,rule:gsRuleDraft(mode),rate:0,members:mem,names:nm,games:[],chips:{},memo:''};
+        pids=mem.slice();
       }
       GS.seat=pids;gsSave();names=pids.map(tPN);
     }else if(ses){
-      pids=[0,1,2,3].map(i=>$('#t-p'+i).value);
-      if(new Set(pids).size<4)return toast('同じ人が2つの席に入っています');
+      pids=pick();if(!pids)return;
       names=pids.map(pName);try{localStorage.setItem('mj-table-seat-'+ses.id,JSON.stringify(pids));}catch(e){}
-    }else{
-      names=[0,1,2,3].map(i=>($('#t-n'+i).value||'').trim()||T_SEAT[i]);
-      if(new Set(names).size<4)return toast('名前が重なっています');
-      try{localStorage.setItem('mj-table-names',JSON.stringify(names));}catch(e){}
-      pids=names.map(n=>{const p=data.players.find(x=>x.name===n);return p?p.id:null;});
     }
-    const cb=document.querySelector('#t-chi [aria-pressed="true"]');const chicha=cb?Number(cb.dataset.v):0;store.set('mj-table-chi',chicha);
-    const rules={tobi:document.querySelector('#t-tobi [aria-pressed="true"]').dataset.v==='1',west:document.querySelector('#t-west [aria-pressed="true"]').dataset.v==='1'};
-    try{localStorage.setItem('mj-table-rules',JSON.stringify(rules));}catch(e){}
+    const cb=document.querySelector('#t-chi [aria-pressed="true"]');const cs=cb?Number(cb.dataset.v):slots[0];store.set('mj-table-chi',cs);
+    const chicha=Math.max(0,slots.indexOf(cs));
+    const rules=tReadRules();try{localStorage.setItem('mj-table-rules',JSON.stringify(rules));}catch(e){}
     const base=guest?GS:ses;
-    tBegin({names,pids,sid:guest?'guest':ses?ses.id:null,guest,rules,start:base?base.rule.start:T_START},chicha,base?totalGames(base)%seatEvery(base)+1:1);
+    tBegin({names,pids,n:mode,slot:slots,sid:guest?'guest':ses?ses.id:null,guest,rules,start:base?base.rule.start:(mode===3?35000:T_START)},chicha,base?totalGames(base)%seatEvery(base)+1:1);
   },
   agari(b){if(T.ended){tSheet={k:'end'};return tRender();}const i=Number(b.dataset.i);tSheet={k:'agari',i,how:null,from:null,wins:[{w:i}],cur:i};tRender();},
   how(b){const s=tSheet;s.how=b.dataset.v;if(s.how==='tsumo'){s.from=null;s.wins=s.wins.filter(x=>x.w===s.i);s.cur=s.i;}
@@ -2207,14 +2276,14 @@ const TA={
     const d=tAgariAll(s),oya=tOya(),ws=tWinOrder(s),old=T.scores.slice();
     const fx=tMakeFx(s,ws);
     const txt=ws.map(x=>T.names[x.w]+(tsumo?' ツモ ':' ロン ')+tHandLabel(tHandOf(x))).join('／')+(tsumo?'':'（'+T.names[s.from]+'から）');
-    tPush(T_ROUND[T.round]+'局の'+ws.map(x=>T.names[x.w]).join('・')+'の和了');
-    T.log.push({r:T_ROUND[T.round]+'局 '+T.honba+'本場',t:(ws.length===2?'ダブロン：':ws.length===3?'トリロン：':'')+txt,d,yk:ws.some(x=>x.yks)});
+    tPush(tRoundName(T.round)+'局の'+ws.map(x=>T.names[x.w]).join('・')+'の和了');
+    T.log.push({r:tRoundName(T.round)+'局 '+T.honba+'本場',t:(ws.length===2?'ダブロン：':ws.length===3?'トリロン：':'')+txt,d,yk:ws.some(x=>x.yks)});
     ws.forEach(x=>{const hd=tHandOf(x);if(hd.parts)(T.yaku=T.yaku||[]).push({w:x.w,how:s.how,from:tsumo?null:s.from,pao:hd.pao,parts:hd.parts});});
-    for(let i=0;i<4;i++)T.scores[i]+=d[i];
+    tIdx().forEach(i=>{T.scores[i]+=d[i];});
     T.kyotaku=0;const prev=T.round;
     if(ws.some(x=>x.w===oya))tAdvance(true);else{T.honba=0;tAdvance(false);}
     tTobiCheck(ws[0].w);tEndCheck(prev,true);
-    const lastOya=!T.ended&&T.round===7&&ws.some(x=>x.w===oya)&&(!tRules().west||T.scores.some(x=>x>=tGoal()));
+    const lastOya=!T.ended&&T.round===tSouthEnd()-1&&ws.some(x=>x.w===oya)&&(!tRules().west||T.scores.some(x=>x>=tGoal()));
     tSave();tDiff=null;tSheet=T.ended?{k:'end'}:lastOya?{k:'oyastop',i:oya}:null;
     tPlayFx(fx,old);
   },
@@ -2234,10 +2303,10 @@ const TA={
   ten(b){const i=Number(b.dataset.v);tSheet.ten[i]=!tSheet.ten[i];tRender();},
   'ryu-ok'(){
     const ten=tSheet.ten,d=tRyukyoku(ten),oya=tOya();
-    tPush(T_ROUND[T.round]+'局の流局');
-    T.log.push({r:T_ROUND[T.round]+'局 '+T.honba+'本場',t:'流局（テンパイ：'+([0,1,2,3].filter(i=>ten[i]).map(i=>T.names[i]).join('・')||'なし')+'）',d});
-    for(let i=0;i<4;i++)T.scores[i]+=d[i];
-    T.honba++;T.riichi=[false,false,false,false];
+    tPush(tRoundName(T.round)+'局の流局');
+    T.log.push({r:tRoundName(T.round)+'局 '+T.honba+'本場',t:'流局（テンパイ：'+(tIdx().filter(i=>ten[i]).map(i=>T.names[i]).join('・')||'なし')+'）',d});
+    tIdx().forEach(i=>{T.scores[i]+=d[i];});
+    T.honba++;T.riichi=tIdx().map(()=>false);
     const prev=T.round;if(!ten[oya])T.round++;
     tTobiCheck(null);tEndCheck(prev,false);
     tSave();tDiff=null;tSheet=T.ended?{k:'end'}:null;tRender();
@@ -2247,7 +2316,7 @@ const TA={
   snd(){store.set('mj-table-snd',tSndOn()?'0':'1');tRender();if(tSndOn())tRiichiSound();},
   edit(){tSheet={k:'edit'};tRender();},
   'edit-ok'(){
-    const sc=[0,1,2,3].map(i=>Number(String($('#te-'+i).value).replace(/[^\d-]/g,'')));
+    const sc=tIdx().map(i=>Number(String($('#te-'+i).value).replace(/[^\d-]/g,'')));
     const h=Number($('#te-h').value),k=Number($('#te-k').value),r=Number($('#te-r').value);
     if(sc.some(x=>!Number.isInteger(x))||!(h>=0)||!(k>=0))return setMsg('te-msg','数字で入れてください','err');
     if(sc.some(x=>x%100))return setMsg('te-msg','点数は100点単位で入れてください','err');
@@ -2276,23 +2345,24 @@ const TA={
   'gs-new'(){tSheet={k:'gs-new'};tRender();},
   'gs-new-ok'(){GS=null;gsSave();if(T&&T.guest){T=null;tSave();}tSetupSid='guest';tSetupNote='';tSheet=null;tDiff=null;tRender();},
   grule(){tSheet={k:'grule'};tRender();},
-  uma(b){const v=b.dataset.v.split(',');['gr-u2','gr-u3','gr-u4'].forEach((id,k)=>{$('#'+id).value=v[k];});},
+  uma(b){const v=b.dataset.v.split(',');['gr-u2','gr-u3','gr-u4'].forEach((id,k)=>{const e=document.getElementById(id);if(e&&v[k]!=null)e.value=v[k];});},
   'grule-ok'(){
     const n=id=>Number(String($('#'+id).value).replace(/[^\d.\-]/g,''));
-    const start=n('gr-start'),ret=n('gr-ret'),u=[n('gr-u2'),n('gr-u3'),n('gr-u4')],tobi=n('gr-tobi'),sh=n('gr-shugi'),chip=n('gr-chip');
+    const m=GS?GS.mode||4:tSetMode();
+    const start=n('gr-start'),ret=n('gr-ret'),u=(m===4?['gr-u2','gr-u3','gr-u4']:['gr-u2','gr-u3']).map(n),tobi=n('gr-tobi'),sh=n('gr-shugi'),chip=n('gr-chip');
     if([start,ret,...u,tobi,sh,chip].some(x=>!isFinite(x))||start<=0||ret<=0||chip<=0)return setMsg('gr-msg','数字を入れてください','err');
     const fb=document.querySelector('#gr-frac [aria-pressed="true"]');
-    const oka=(ret-start)*4/1000,rule=normRule({start,ret,uma:[r1(oka-(u[0]+u[1]+u[2])),u[0],u[1],u[2]],tobi,shugi:r1(sh*chip),chip,frac:fb?fb.dataset.v:'trunc'},4);
-    if(GS){GS.rule=rule;gsSave();}else{try{localStorage.setItem('mj-guest-rule',JSON.stringify(rule));}catch(e){}}
+    const oka=(ret-start)*m/1000,rule=normRule({start,ret,uma:[r1(oka-u.reduce((a,b)=>a+b,0)),...u],tobi,shugi:r1(sh*chip),chip,frac:fb?fb.dataset.v:'trunc'},m);
+    if(GS){GS.rule=rule;gsSave();}else{try{localStorage.setItem(m===3?'mj-guest-rule3':'mj-guest-rule',JSON.stringify(rule));}catch(e){}}
     toast('スコアのルールを変えました');tSheet=GS&&T&&T.guest?{k:'sheet'}:null;tRender();
   },
   'gs-rate'(b){GS.rate=Number(b.dataset.v);gsSave();tRender();},
   'copy-url'(){const v=$('#t-url').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('URLをコピーしました'),()=>{$('#t-url').select();});},
   login(){tClose();if(act['login-open'])act['login-open']();},
   next(){
-    if(tSeatN()>=4){tSetupSid=T.sid||null;tSetupNote='席替えです（起家が4回回りました）。座り直したら、席順と起家を選び直してください。';T=null;tSave();tSheet=null;tDiff=null;tRender();return;}
-    const c=(T.chicha+1)%4;
-    tBegin({names:T.names,pids:T.pids,sid:T.sid,guest:T.guest,rules:T.rules,start:T.start},c,tSeatN()+1);
+    if(tSeatN()>=tSeatMax()){tSetupSid=T.sid||null;tSetupNote='席替えです（'+tSeatMax()+'半荘が終わりました）。座り直したら、席順と起家を選び直してください。';T=null;tSave();tSheet=null;tDiff=null;tRender();return;}
+    const c=(T.chicha+1)%tN();
+    tBegin({names:T.names,pids:T.pids,n:T.n,slot:T.slot,sid:T.sid,guest:T.guest,rules:T.rules,start:T.start},c,tSeatN()+1);
     toast('起家は'+T.names[c]+'です');
   },
   'switch-ok'(){tSetupSid=tSheet.sid;tSetupNote='';T=null;tSave();tSheet=null;tDiff=null;tRender();},
@@ -2309,15 +2379,16 @@ const TA={
 };
 function tBegin(o,chicha,seatN){
   const st=o.start||T_START;
-  T={v:1,names:o.names,pids:o.pids,sid:o.sid||null,guest:!!o.guest,start:st,chicha,round:0,honba:0,kyotaku:0,scores:[st,st,st,st],riichi:[false,false,false,false],log:[],hist:[],ended:false,bonus:null,rules:o.rules||T_RULES,yaku:[],recorded:null,seatN:seatN||1};
+  const n=o.n===3?3:4,ix=n===3?[0,1,2]:[0,1,2,3];
+  T={v:1,n,slot:o.slot||ix.slice(),names:o.names,pids:o.pids,sid:o.sid||null,guest:!!o.guest,start:st,chicha,round:0,honba:0,kyotaku:0,scores:ix.map(()=>st),riichi:ix.map(()=>false),log:[],hist:[],ended:false,bonus:null,rules:o.rules||T_RULES,yaku:[],recorded:null,seatN:seatN||1};
   tSetupNote='';tSave();tSheet=null;tDiff=null;tRender();
 }
 /* ±ボタン：押している間だけ、全員の欄にその人との点差を出す（画面は作り直さず、数字だけ書き換える） */
 function tShowDiff(base){
   tDiff=base;
-  for(let i=0;i<4;i++){const el=document.getElementById('tsc-'+i);if(!el)continue;const sc=T.scores[i];
+  tIdx().forEach(i=>{const el=document.getElementById('tsc-'+i);if(!el)return;const sc=T.scores[i];
     if(base==null){el.textContent=sc;el.className='tsc'+(sc<0?' neg':'');}
-    else{const x=sc-T.scores[base];el.textContent=(x<0?'−':'+')+Math.abs(x);el.className='tsc diff '+(x<0?'dn':'up');}}
+    else{const x=sc-T.scores[base];el.textContent=(x<0?'−':'+')+Math.abs(x);el.className='tsc diff '+(x<0?'dn':'up');}});
   tRoot.querySelectorAll('.tdiff').forEach(b=>b.classList.toggle('on',base!=null&&Number(b.dataset.hold)===base));
 }
 tRoot.addEventListener('pointerdown',e=>{
@@ -2369,7 +2440,7 @@ function tMakeFx(s,ws){
   return {seat:ws[0].w,call,lines,lv,yk:lines.some(l=>l.yk)};
 }
 function tFxHtml(f){
-  return '<div class="tfx lv'+f.lv+'" data-t="fx-close"><div class="tfx-in" style="--rot:'+T_ROT[f.seat]+'deg">'
+  return '<div class="tfx lv'+f.lv+'" data-t="fx-close"><div class="tfx-in" style="--rot:'+T_ROT[tSlot(f.seat)]+'deg">'
     +'<div class="tfx-rays"></div>'+(f.yk?'<div class="tfx-yk">役満</div>':'')
     +'<div class="tfx-call'+(f.call.length>=4?' long':'')+'">'+f.call+'</div>'
     +f.lines.map((l,k)=>'<div class="tfx-hand" style="animation-delay:'+(0.28+k*0.15)+'s">'+esc(l.hand)+'</div><div class="tfx-pt" style="animation-delay:'+(0.42+k*0.15)+'s">'+esc(l.name)+'　<b>'+l.pt+'</b></div>').join('')
@@ -2405,7 +2476,7 @@ function tFxClose(){
 }
 function tCountUp(old){
   const t0=performance.now(),dur=900,ease=p=>1-Math.pow(1-p,3);
-  const els=[0,1,2,3].map(i=>document.getElementById('tsc-'+i));
+  const els=tIdx().map(i=>document.getElementById('tsc-'+i));
   els.forEach((el,i)=>{if(!el||old[i]===T.scores[i])return;const x=T.scores[i]-old[i];
     const f=document.createElement('span');f.className='tdelta '+(x>0?'up':'dn');f.textContent=(x>0?'+':'−')+Math.abs(x);el.parentElement.appendChild(f);setTimeout(()=>f.remove(),1700);});
   const step=now=>{const p=Math.min(1,(now-t0)/dur);
