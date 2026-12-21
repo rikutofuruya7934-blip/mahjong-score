@@ -324,6 +324,9 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tbtn.ghost{background:none}
 .tseatnote{margin-top:8px;background:#f0a33a;color:#1a1a1a;border-radius:10px;padding:10px 12px;font-weight:800;font-size:.9rem;line-height:1.5}
 .tsetup select.tin{appearance:auto}
+.tses{margin:10px 0 0;font-size:.95rem;color:#e8f0e8}
+.tmore{margin-top:16px;border-top:1px solid #355a39;padding-top:10px}
+.tmore summary{cursor:pointer;font-size:.85rem;color:#cfe3cf;font-weight:700}
 .tbtn.win.cur{outline:2px solid #ffd23f;outline-offset:1px}
 .tlbl small{font-weight:600;font-size:.68rem}
 .trow.han .tbtn,.trow.fu .tbtn{min-width:56px;padding:4px 7px;min-height:44px}
@@ -1749,7 +1752,7 @@ function tBoard(){
     +[0,1,2,3].map(tPanel).join('')
     +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
       +[0,1,2,3].map(i=>T.riichi[i]?'<i class="tstk k'+i+'"></i>':'').join('')
-      +'<span class="tc-r">'+(T.ended?'終了':T_ROUND[Math.min(T.round,7)])+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-m">メニュー</span></button>'
+      +'<span class="tc-r">'+(T.ended?'終了':T_ROUND[Math.min(T.round,7)])+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/4</span><span class="tc-m">メニュー</span></button>'
     +'<div class="tbar bot"><button class="tcorner" data-t="exit">← 戻る</button>'+info+'<button class="tcorner" data-t="dice">サイコロ</button></div>'
     +'</div>';
 }
@@ -1772,14 +1775,20 @@ function tSetup(){
   return '<div class="tsetup"><div class="tsetup-in">'
     +'<div class="tsh"><b>点数表示（手積み用）</b><button class="tbtn" data-t="exit">閉じる</button></div>'
     +(tSetupNote?'<div class="tseatnote">'+esc(tSetupNote)+'</div>':'<p class="tnote">スマホを卓の真ん中に置いて使います。4人それぞれの向きに、点数とボタンが出ます。</p>')
-    +'<p class="tlbl">スコア帳の対局日とつなぐ</p><select class="tin" id="t-ses"><option value="">つながない（名前を自由に入れる）</option>'
-      +list.map(x=>'<option value="'+x.id+'"'+(ses&&ses.id===x.id?' selected':'')+'>'+shortDate(x.date)+'　'+esc(x.members.map(pName).join('・'))+'</option>').join('')+'</select>'
-    +(ses?'<p class="tnote">終局したら、そのまま半荘'+(totalGames(ses)+1)+'として記録できます。席替えのときもお知らせします。</p>':'<p class="tnote">つながない場合、点数はこの端末だけに残ります。</p>')
-    +'<div class="tmap">'+seats+'<span class="tmap-c">卓</span></div>'
-    +'<p class="tlbl">起家</p><div class="trow" id="t-chi">'+T_SEAT.map((x,i)=>'<button class="tbtn" data-t="chi" data-v="'+i+'" aria-pressed="'+(i===chi)+'">'+x+'</button>').join('')+'<button class="tbtn ghost" data-t="chi-rand">ランダム</button></div>'
-    +'<p class="tlbl">トビ</p><div class="trow" id="t-tobi">'+tB('rule','あり（0点未満で終了）',r.tobi,' data-v="1"')+tB('rule','なし',!r.tobi,' data-v="0"')+'</div>'
-    +'<p class="tnote">点数計算はMリーグルールがベースです（切り上げ満貫・途中流局なし・南4局まで）。ダブロン・トリロンあり（積み棒は全員に。リーチ棒はリーチした和了者に戻り、残りは放銃者に近い人が取る）。数え役満あり、ダブル役満と包あり。南4局の流局やトビで終わったときに残っていた供託はトップが取ります。</p>'
-    +'<button class="tok" data-t="start">始める</button></div></div>';
+    +(()=>{
+      const pick='<p class="tlbl">スコア帳の対局日とつなぐ</p><select class="tin" id="t-ses"><option value="">つながない（名前を自由に入れる）</option>'
+        +list.map(x=>'<option value="'+x.id+'"'+(ses&&ses.id===x.id?' selected':'')+'>'+shortDate(x.date)+'　'+esc(x.members.map(pName).join('・'))+'</option>').join('')+'</select>';
+      const tobi='<p class="tlbl">トビ</p><div class="trow" id="t-tobi">'+tB('rule','あり（0点未満で終了）',r.tobi,' data-v="1"')+tB('rule','なし',!r.tobi,' data-v="0"')+'</div>'
+        +'<p class="tnote">点数計算はMリーグルールがベースです（切り上げ満貫・途中流局なし・南4局まで）。ダブロン・トリロンあり（積み棒は全員に。リーチ棒はリーチした和了者に戻り、残りは放銃者に近い人が取る）。数え役満あり、ダブル役満と包あり。南4局の流局やトビで終わったときに残っていた供託はトップが取ります。</p>';
+      const seatsBlock='<p class="tlbl">席順</p><div class="tmap">'+seats+'<span class="tmap-c">卓</span></div>'
+        +'<p class="tlbl">起家</p><div class="trow" id="t-chi">'+T_SEAT.map((x,i)=>'<button class="tbtn" data-t="chi" data-v="'+i+'" aria-pressed="'+(i===chi)+'">'+x+'</button>').join('')+'<button class="tbtn ghost" data-t="chi-rand">ランダム</button></div>'
+        +'<p class="tnote">半荘が終わるたびに、起家は東南西北の向き（反時計回り）に1つずつ回ります。4回回ったら席替えです。</p>';
+      if(ses)return '<p class="tses"><b>'+fmtDate(ses.date)+'</b>の対局日・次は半荘'+(totalGames(ses)+1)+'</p>'
+        +seatsBlock+'<button class="tok" data-t="start">始める</button>'
+        +'<details class="tmore"><summary>その他の設定（つなぐ対局日・トビ・ルール）</summary>'+pick+tobi+'</details>';
+      return pick+'<p class="tnote">つながない場合、点数はこの端末だけに残ります。</p>'+seatsBlock+tobi+'<button class="tok" data-t="start">始める</button>';
+    })()
+    +'</div></div>';
 }
 function tSheetBox(seat,inner){
   return '<div class="tsheet-bg" data-t="bg"><div class="tsheet'+(seat%2?' side':'')+'" style="--rot:'+T_ROT[seat]+'deg">'+inner+'</div></div>';
@@ -1877,7 +1886,7 @@ function tEndSheet(){
   const ses=tSes();
   if(T.recorded){
     h+='<p class="tnote">'+(ses?shortDate(ses.date)+'の':'')+'半荘'+T.recorded.no+'として記録しました。直すときは、対局記録のページでその半荘を編集してください。</p>'
-      +'<div class="tmenu">'+tB('next',ses&&totalGames(ses)%seatEvery(ses)===0?'席替えして次の半荘へ<small>半荘'+totalGames(ses)+'回が終わりました</small>':'次の半荘へ<small>同じ席のまま</small>')+'</div>';
+      +'<div class="tmenu">'+tNextBtn()+'</div>';
   }else if(ses){
     if(canWrite!==true)h+='<p class="tnote">記録するには記録モード（合言葉）が必要です。点数表示を閉じても、この結果はそのまま残ります。</p><div class="tmenu">'+tB('login','記録モードにする')+'</div>';
     else{
@@ -1890,6 +1899,7 @@ function tEndSheet(){
     h+=ss.length?'<div class="tmenu">'+ss.map(x=>tB('book',shortDate(x.date)+'の対局日に入れる<small>素点入力に点数が入った状態で開きます</small>',undefined,' data-sid="'+x.id+'"')).join('')+'</div>'
       :'<p class="tnote">この4人が入った四麻の対局日がありません。</p>';
   }else h+='<p class="tnote">スコア帳の対局日とつないで始めた半荘は、ここからそのまま記録できます。</p>';
+  if(!ses)h+='<div class="tmenu">'+tNextBtn()+'</div>';
   h+='</div><div class="tmenu">'+(T.hist.length&&!T.recorded?tB('undo','1つ前に戻す<small>'+esc(T.hist[T.hist.length-1].label)+'を取り消す</small>'):'')+(T.recorded&&ses?'':tB('new','新しい半荘を始める'))+'</div>';
   return tSheetBox(0,h);
 }
@@ -1900,9 +1910,10 @@ function tGame(ses){
     if(y.how==='ron')o.from=T.pids[y.from];if(y.parts.some(p=>p.pao))o.pao=T.pids[y.pao];return o;});
   return game;
 }
-function tNextSheet(){
-  return tSheetBox(0,tHead('次の半荘')+'<p class="tnote">同じ席のまま始めます。起家を選んでください。</p>'
-    +'<div class="trow">'+[0,1,2,3].map(i=>tB('next-go',esc(T.names[i])+'<small>'+T_SEAT[i]+'</small>',undefined,' data-v="'+i+'"')).join('')+tB('next-go','ランダム',undefined,' data-v="r"')+'</div>');
+const tSeatN=()=>T.seatN||1;
+function tNextBtn(){
+  return tSeatN()>=4?tB('next','席替えして次の半荘へ<small>起家が4回回りました</small>')
+    :tB('next','次の半荘へ<small>起家は'+esc(T.names[(T.chicha+1)%4])+'（同じ席のまま・この席'+(tSeatN()+1)+'回目）</small>');
 }
 function tDiceSheet(s){
   const F='⚀⚁⚂⚃⚄⚅';
@@ -1916,7 +1927,6 @@ function tRender(){
     sh=s.k==='agari'?tAgariSheet(s):s.k==='ryu'?tRyuSheet(s):s.k==='menu'?tMenuSheet():s.k==='log'?tLogSheet():s.k==='edit'?tEditSheet():s.k==='end'?tEndSheet():s.k==='dice'?tDiceSheet(s)
       :s.k==='rcancel'?tConfirmSheet(s.i,esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
       :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
-      :s.k==='next'?tNextSheet()
       :s.k==='switch'?tConfirmSheet(0,'途中の半荘があります','今の半荘をやめて、この対局日のメンバーで始め直しますか？（今の点数は消えます）','switch-ok','やめて始め直す')
       :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
   tRoot.innerHTML=tBoard()+sh;
@@ -1946,7 +1956,7 @@ const TA={
     const cb=document.querySelector('#t-chi [aria-pressed="true"]');const chicha=cb?Number(cb.dataset.v):0;store.set('mj-table-chi',chicha);
     const rules={tobi:document.querySelector('#t-tobi [aria-pressed="true"]').dataset.v==='1'};
     try{localStorage.setItem('mj-table-rules',JSON.stringify(rules));}catch(e){}
-    tBegin({names,pids,sid:ses?ses.id:null,rules,start:ses?ses.rule.start:T_START},chicha);
+    tBegin({names,pids,sid:ses?ses.id:null,rules,start:ses?ses.rule.start:T_START},chicha,ses?totalGames(ses)%seatEvery(ses)+1:1);
   },
   diff(b){const i=Number(b.dataset.i);tDiff=tDiff===i?null:i;tRender();},
   agari(b){if(T.ended){tSheet={k:'end'};return tRender();}const i=Number(b.dataset.i);tSheet={k:'agari',i,how:null,from:null,wins:[{w:i}],cur:i};tRender();},
@@ -2023,12 +2033,11 @@ const TA={
   },
   login(){tClose();if(act['login-open'])act['login-open']();},
   next(){
-    const ses=tSes();
-    if(ses&&totalGames(ses)%seatEvery(ses)===0){tSetupSid=ses.id;tSetupNote='席替えです（半荘'+totalGames(ses)+'回が終わりました）。座り直したら、席を選び直してください。';T=null;tSave();tSheet=null;tDiff=null;tRender();return;}
-    tSheet={k:'next'};tRender();
+    if(tSeatN()>=4){tSetupSid=T.sid||null;tSetupNote='席替えです（起家が4回回りました）。座り直したら、席順と起家を選び直してください。';T=null;tSave();tSheet=null;tDiff=null;tRender();return;}
+    const c=(T.chicha+1)%4;
+    tBegin({names:T.names,pids:T.pids,sid:T.sid,rules:T.rules,start:T.start},c,tSeatN()+1);
+    toast('起家は'+T.names[c]+'です');
   },
-  'next-go'(b){const v=b.dataset.v==='r'?Math.floor(Math.random()*4):Number(b.dataset.v);
-    tBegin({names:T.names,pids:T.pids,sid:T.sid,rules:T.rules,start:T.start},v);if(b.dataset.v==='r')toast('起家は'+T.names[v]+'です');},
   'switch-ok'(){tSetupSid=tSheet.sid;tSetupNote='';T=null;tSave();tSheet=null;tDiff=null;tRender();},
   dice(){tSheet={k:'dice',a:1+Math.floor(Math.random()*6),b:1+Math.floor(Math.random()*6)};tRender();},
   book(b){
@@ -2041,9 +2050,9 @@ const TA={
     toast('点数を入れました。確かめてから「半荘記録を確定」を押してください');
   }
 };
-function tBegin(o,chicha){
+function tBegin(o,chicha,seatN){
   const st=o.start||T_START;
-  T={v:1,names:o.names,pids:o.pids,sid:o.sid||null,start:st,chicha,round:0,honba:0,kyotaku:0,scores:[st,st,st,st],riichi:[false,false,false,false],log:[],hist:[],ended:false,bonus:null,rules:o.rules||T_RULES,yaku:[],recorded:null};
+  T={v:1,names:o.names,pids:o.pids,sid:o.sid||null,start:st,chicha,round:0,honba:0,kyotaku:0,scores:[st,st,st,st],riichi:[false,false,false,false],log:[],hist:[],ended:false,bonus:null,rules:o.rules||T_RULES,yaku:[],recorded:null,seatN:seatN||1};
   tSetupNote='';tSave();tSheet=null;tDiff=null;tRender();
 }
 tRoot.addEventListener('change',e=>{
