@@ -416,7 +416,13 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tpos{width:26px;height:26px;border-radius:50%;background:#3a3a3c;display:grid;place-items:center;font-weight:900;font-size:.85rem}
 .tres li:first-child .tpos{background:#f0a33a;color:#1a1a1a}
 .tnm2{flex:1;font-weight:700}
-.tres b{font-family:var(--num);font-size:1.25rem;color:#ffd23f}
+.tres b{font-family:var(--num);font-size:1.35rem;color:#fff}
+.tres b.up{color:#7cc0ff}.tres b.dn{color:#ff8a80}
+.tnm2{display:flex;flex-direction:column;line-height:1.25}
+.tnm2 small{font-family:var(--num);font-size:.8rem;color:#ffd23f;font-weight:700}
+.tsco{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.tsco small{font-size:.72rem;color:#aaa;white-space:nowrap}
+.tsco em{font-style:normal;font-family:var(--num);font-weight:700}
 .tres b.dn{color:#ff8a80}
 .tbook{margin-top:12px;border-top:1px solid #2c2c2e;padding-top:6px}
 .tdice{display:flex;justify-content:center;gap:18px;font-size:5.5rem;line-height:1;margin-top:6px}
@@ -1953,7 +1959,12 @@ function tEditSheet(){
 }
 function tEndSheet(){
   const ord=[0,1,2,3].sort((a,b)=>T.scores[b]-T.scores[a]||((a-T.chicha+4)%4)-((b-T.chicha+4)%4));
-  let h=tHead('半荘終了')+'<ol class="tres">'+ord.map((i,k)=>'<li><span class="tpos">'+(k+1)+'</span><span class="tnm2">'+esc(T.names[i])+'</span><b class="'+(T.scores[i]<0?'dn':'')+'">'+fP(T.scores[i])+'</b></li>').join('')+'</ol>';
+  const bc=tBookCalc(),cls=v=>v>0?'up':v<0?'dn':'';
+  let h=tHead('半荘終了')+'<ol class="tres">'+ord.map((i,k)=>{const x=bc.r[bc.ids[i]]||{pt:0,shugi:0},sh=x.shugi||0,tot=r1(x.pt+sh);
+    return '<li><span class="tpos">'+(k+1)+'</span><span class="tnm2">'+esc(T.names[i])+'<small>'+fP(T.scores[i])+'点</small></span>'
+      +'<span class="tsco">'+(sh?'<small>スコア <em class="'+cls(x.pt)+'">'+fmtPt(r1(x.pt))+'</em>　祝儀 <em class="'+cls(sh)+'">'+fmtPt(sh)+'</em>（'+(sh>0?'+':'−')+Math.abs(Math.round(sh/bc.chip))+'枚）</small>':'')
+      +'<b class="'+cls(tot)+'">'+fmtPt(tot)+'</b></span></li>';}).join('')+'</ol>'
+    +'<p class="tnote">右の数字はスコア帳の計算（順位点・トビ'+(bc.linked?'':'、ルールは四麻の標準')+'込み）'+(T.yaku&&T.yaku.length?'に役満祝儀を足したものです。':'です。')+'</p>';
   if(T.bonus)h+='<p class="tnote">残っていた供託'+fP(T.bonus.pt)+'点は、トップの'+T.bonus.to.map(i=>esc(T.names[i])).join('・')+'に足してあります。</p>';
   if(T.reason==='west')h=h.replace('</ol>','</ol><p class="tnote">西場の和了で'+fP(tGoal())+'点以上の人が出たので終了しました。</p>');
   if(T.reason==='yame')h=h.replace('</ol>','</ol><p class="tnote">ラス親のアガリやめで終了しました。</p>');
@@ -1966,9 +1977,7 @@ function tEndSheet(){
   }else if(ses){
     if(canWrite!==true)h+='<p class="tnote">記録するには記録モード（合言葉）が必要です。点数表示を閉じても、この結果はそのまま残ります。</p><div class="tmenu">'+tB('login','記録モードにする')+'</div>';
     else{
-      const game=tGame(ses),r=gameResult(ses,game);
-      h+='<p class="tnote">スコア帳での計算：'+T.pids.slice().sort((a,b)=>(r[a].rank||9)-(r[b].rank||9)).map(id=>esc(pName(id))+' '+fmtPt(r1(r[id].pt))).join('、')+(game.yaku?'（役満の祝儀はチップに入ります）':'')+'</p>'
-        +'<div class="tmenu">'+tB('rec','半荘'+(totalGames(ses)+1)+'として記録する<small>'+shortDate(ses.date)+'の対局日</small>')+'</div>';
+      h+='<div class="tmenu">'+tB('rec','半荘'+(totalGames(ses)+1)+'として記録する<small>'+shortDate(ses.date)+'の対局日</small>')+'</div>';
     }
   }else if(T.pids&&T.pids.every(p=>p)&&canWrite===true){
     const ss=data.sessions.filter(x=>x.mode===4&&T.pids.every(p=>x.members.includes(p))).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,3);
@@ -1978,6 +1987,13 @@ function tEndSheet(){
   if(!ses)h+='<div class="tmenu">'+tNextBtn()+'</div>';
   h+='</div><div class="tmenu">'+(T.hist.length&&!T.recorded?tB('undo','1つ前に戻す<small>'+esc(T.hist[T.hist.length-1].label)+'を取り消す</small>'):'')+(T.recorded&&ses?'':tB('new','新しい半荘を始める'))+'</div>';
   return tSheetBox(0,h);
+}
+function tBookCalc(){
+  const real=tSes(),ses=real||{mode:4,rule:normRule(null,4),members:['p0','p1','p2','p3']};
+  const ids=real&&T.pids&&T.pids.every(Boolean)?T.pids:['p0','p1','p2','p3'];
+  const keep=T.pids;T.pids=ids;const g=tGame(ses);T.pids=keep;
+  let r={};try{r=gameResult(ses,g);}catch(e){}
+  return {ids,r,chip:ses.rule.chip||2,linked:!!real};
 }
 function tGame(ses){
   const game={id:'g'+uid(),scores:{}};T.pids.forEach((p,i)=>{game.scores[p]=T.scores[i];});
