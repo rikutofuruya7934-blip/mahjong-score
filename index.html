@@ -253,6 +253,11 @@ thead th{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;b
 .dl-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
 .dl-bar i.ok{background:var(--accent)} .dl-bar i.warn{background:var(--gold)} .dl-bar i.bad{background:var(--minus)}
 .dl-bar em{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.badge.tmp{border-color:var(--muted);color:var(--muted);border-style:dashed}
+.tmpnote{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.tmpnote p{margin:0;flex:1 1 240px}
+.seg.wrap{flex-wrap:wrap;border:0;border-radius:0;overflow:visible;gap:6px}
+.seg.wrap .segb,.seg.wrap .segb+.segb{border:1px solid var(--line);border-radius:8px}
 /* totals */
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .period{color:var(--muted);font-size:.85rem}
@@ -390,16 +395,20 @@ function normRule(r,mode){
   while(out.uma.length<mode)out.uma.push(0);
   return out;
 }
-let data={v:3,players:[],sessions:[],defaults:{"3":normRule(null,3),"4":normRule(null,4)}};
+/* 一時保存：expires（YYYY-MM-DD）の日になったら対局日ごと消える。0＝ずっと残す */
+const GUEST_DAYS=7;
+const KEEP_OPTS=[[0,'ずっと残す'],[1,'翌日に消す'],[3,'3日後に消す'],[7,'1週間後に消す'],[30,'1か月後に消す']];
+let data={v:3,players:[],sessions:[],defaults:{"3":normRule(null,3),"4":normRule(null,4),guestDays:GUEST_DAYS}};
 const raw={players:new Map(),sessions:new Map(),games:new Map(),defaults:null};
 const loadedParts=new Set();let loaded=false,loadError='';
 function compose(){
   const players=[...raw.players.entries()].map(([id,v])=>({id,name:String(v.name||''),created:v.created||0,guest:!!v.guest})).sort((a,b)=>a.created-b.created||a.name.localeCompare(b.name));
   const by={};raw.games.forEach((v,id)=>{const g=clone(v);g.id=id;(by[g.sid]||(by[g.sid]=[])).push(g);});
-  const sessions=[...raw.sessions.entries()].map(([id,v])=>{const s=clone(v);s.id=id;s.rule=normRule(s.rule,s.mode);s.chips=s.chips||{};s.members=s.members||[];
+  const today=todayStr();
+  const sessions=[...raw.sessions.entries()].filter(([id,v])=>!(v.expires&&v.expires<=today)).map(([id,v])=>{const s=clone(v);s.id=id;s.rule=normRule(s.rule,s.mode);s.chips=s.chips||{};s.members=s.members||[];
     s.games=(by[id]||[]).sort((a,b)=>(a.seq||0)-(b.seq||0)).map(g=>{delete g.sid;return g;});return s;});
   const d=raw.defaults||{};
-  return {v:3,players,sessions,defaults:{"3":normRule(d[3],3),"4":normRule(d[4],4)}};
+  return {v:3,players,sessions,defaults:{"3":normRule(d[3],3),"4":normRule(d[4],4),guestDays:typeof d.guestDays==='number'?d.guestDays:GUEST_DAYS}};
 }
 const store={
   get(k){try{return JSON.parse(sessionStorage.getItem(k));}catch(e){return null;}},
@@ -585,7 +594,27 @@ function dayTotals(s){
   return t;
 }
 const hasGuest=s=>s.members.some(isGuest);
-function filtered(mode,year){return data.sessions.filter(s=>!hasGuest(s)&&(mode==='all'||String(s.mode)===mode)&&(year==='all'||s.date.slice(0,4)===year));}
+const isTemp=s=>!!s.expires;
+const offStats=s=>hasGuest(s)||isTemp(s);
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function md(ds){const a=String(ds).split('-').map(Number);return a[1]+'/'+a[2];}
+/* 記録の残し方の選択（新規作成・編集で共通） */
+function keepField(p,cur,curExp){
+  const opts=(curExp?[['cur',md(curExp)+'に消す（今のまま）']]:[]).concat(KEEP_OPTS.map(o=>[String(o[0]),o[1]]));
+  return '<div class="field"><span class="lbl">記録の残し方</span><div class="seg wrap" role="group" aria-label="記録の残し方" id="'+p+'-keep">'
+    +opts.map(o=>'<button type="button" class="segb" data-act="keep-pick" data-v="'+o[0]+'" aria-pressed="'+(o[0]===cur)+'">'+o[1]+'</button>').join('')+'</div>'
+    +'<p class="hint">一時保存にした対局日は成績・ランキングに入らず、その日になったら半荘もチップも丸ごと自動で消えます（その日だけのゲストも一緒に消えます）。</p></div>';
+}
+function readKeep(p){const b=document.querySelector('#'+p+'-keep .segb[aria-pressed="true"]');return b?b.dataset.v:'0';}
+let keepTouched=false;
+/* 新規作成で、ゲストを選んだら標準の残し方に合わせる（自分で選んだあとは触らない） */
+function syncKeep(){
+  if(keepTouched||!$('#n-keep'))return;
+  let g=false;document.querySelectorAll('#n-members .mchip[aria-pressed="true"]').forEach(b=>{if(b.dataset.pid?isGuest(b.dataset.pid):b.dataset.guest==='1')g=true;});
+  const v=String(g?data.defaults.guestDays:0);
+  document.querySelectorAll('#n-keep .segb').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));
+}
+function filtered(mode,year){return data.sessions.filter(s=>!offStats(s)&&(mode==='all'||String(s.mode)===mode)&&(year==='all'||s.date.slice(0,4)===year));}
 function stats(list){
   const t={};const mk=()=>({pt:0,games:0,played:0,r:[0,0,0,0],rankSum:0,last:0,tobi:0,bust:0,best:null,rawN:0,rawSum:0,rawDiff:0,rawMax:null,rawMin:null,uki:0,chip:0,chipN:0,shugi:0,yaku:0,ykList:[],hoju:0,days:0});
   const get=id=>t[id]||(t[id]=mk());
@@ -731,7 +760,7 @@ function renderLog(){
     const yk=s.games.reduce((a,g)=>a+(g.yaku||[]).length,0);
     const res=ord.length?ord.map(id=>'<span class="dr"><span class="nm">'+pLabel(id)+'</span><span class="pt '+sc(t[id].total)+'">'+fmtTot(t[id].total)+'</span>'+(t[id].chip?'<span class="ch">チップ'+fmtMai(t[id].chipN)+'</span>':'')+'</span>').join('')
       :'<span class="none">'+s.members.map(id=>esc(pName(id))).join('・')+'（半荘はまだありません）</span>';
-    return '<li><button class="day" data-act="open" data-sid="'+s.id+'"><span class="dhead"><span class="ddate">'+fmtDate(s.date)+'</span><span class="badge m'+s.mode+'">'+(s.mode===4?'四麻':'三麻')+'</span><span class="dcount">半荘'+totalGames(s)+'回</span>'+(seatDue(s)?'<span class="badge seat">席替え</span>':'')+(hasGuest(s)?'<span class="badge">ゲストあり・成績外</span>':'')+(yk?'<span class="badge yk">役満 '+yk+'</span>':'')+'</span>'
+    return '<li><button class="day" data-act="open" data-sid="'+s.id+'"><span class="dhead"><span class="ddate">'+fmtDate(s.date)+'</span><span class="badge m'+s.mode+'">'+(s.mode===4?'四麻':'三麻')+'</span><span class="dcount">半荘'+totalGames(s)+'回</span>'+(seatDue(s)?'<span class="badge seat">席替え</span>':'')+(isTemp(s)?'<span class="badge tmp">一時保存・'+md(s.expires)+'に消える</span>':hasGuest(s)?'<span class="badge">ゲストあり・成績外</span>':'')+(yk?'<span class="badge yk">役満 '+yk+'</span>':'')+'</span>'
       +(s.memo?'<span class="dmemo">'+esc(s.memo)+'</span>':'')+'<span class="dres">'+res+'</span></button></li>';
   }).join('')+'</ul>';
   return h;
@@ -744,6 +773,7 @@ function newPanel(){
     +'<p class="hint">抜け番がある日は、人数より多く選んでOKです。</p>'
     +'<div id="n-rule">'+ruleFields('n',nsMode,data.defaults[nsMode])+'</div>'
     +'<div class="field"><label for="n-memo">メモ（任意）</label><input class="in" id="n-memo" placeholder="場所など" maxlength="60" autocomplete="off"></div>'
+    +keepField('n','0',null)
     +'<div class="formfoot"><span class="msg" id="n-msg"></span><button class="btn ghost" data-act="new-cancel">やめる</button><button class="btn primary" data-act="new-create">作成</button></div></section>';
 }
 function lockedIds(s){
@@ -757,6 +787,7 @@ function editPanel(s){
     +'<div class="field"><label for="e-date">日付</label><input type="date" class="in" id="e-date" value="'+esc(s.date)+'"></div>'
     +'<div class="field"><label for="e-memo">メモ</label><input class="in" id="e-memo" value="'+esc(s.memo||'')+'" placeholder="場所など" maxlength="60" autocomplete="off"></div></div>'
     +memberPicker('e',s.members,lockedIds(s))
+    +keepField('e',s.expires?'cur':'0',s.expires)
     +ruleFields('e',s.mode,s.rule)
     +'<p class="hint">ルールを変えると、素点で入れた半荘はスコアが再計算されます（スコアで入れた半荘はそのまま）。</p>'
     +'<div class="formfoot"><span class="msg" id="e-msg"></span><button class="btn ghost" data-act="edit-cancel">閉じる</button><button class="btn primary" data-act="edit-save">保存</button></div></section>';
@@ -856,7 +887,8 @@ function renderSession(s){
     +'<div class="dayhead"><div class="dh-main"><h2>'+fmtDate(s.date)+'</h2><p class="meta"><span class="badge m'+s.mode+'">'+(s.mode===4?'四麻':'三麻')+'</span> '+esc(ruleText(s))+'</p>'+(s.memo?'<p class="memo">'+esc(s.memo)+'</p>':'')+'</div>'
     +(w&&!editOpen?'<button class="btn sm" data-act="edit-open">日付・ルール・メンバーを編集</button>':'')+'</div>';
   if(w&&editOpen)h+=editPanel(s);
-  if(hasGuest(s))h+='<p class="notice">ゲストがいる日なので、この日の記録は成績・ランキングには入りません（精算はそのまま使えます）。</p>';
+  if(isTemp(s))h+='<div class="notice tmpnote"><p><b>一時保存の対局日です。'+fmtDate(s.expires)+'に自動で消えます。</b>成績・ランキングには入りません（精算はそのまま使えます）。</p>'+(w?'<button class="btn sm" data-act="keep-forever">ずっと残す</button>':'')+'</div>';
+  else if(hasGuest(s))h+='<p class="notice">ゲストがいる日なので、この日の記録は成績・ランキングには入りません（精算はそのまま使えます）。</p>';
   const due=seatDue(s);
   if(due)h+='<div class="seatbar" role="status"><span class="stick" aria-hidden="true"><i></i></span><div class="seatbar-b"><p class="seatbar-t">席替えです</p><p class="seatbar-s">'+due+'半荘が終わりました。'+(due+1)+'半荘目は席を替えてから</p></div></div>';
   if(ord.length){
@@ -941,7 +973,7 @@ function renderTotals(){
   const ids=Object.keys(t).filter(id=>t[id].played>0||t[id].chip);
   if(!ids.length)return h+'<div class="empty"><p class="e1">この条件の記録はまだありません</p><p class="e2">対局記録に半荘を追加すると、ここに累計スコアとランキングが出ます。</p></div>';
   const games=list.reduce((a,s)=>a+totalGames(s),0);
-  if(data.sessions.some(hasGuest))h+='<p class="hint">ゲストがいる日の記録は、成績・ランキングに含めていません。</p>';
+  if(data.sessions.some(offStats))h+='<p class="hint">ゲストがいる日と一時保存の日の記録は、成績・ランキングに含めていません。</p>';
   const key=ui.tSort==='score'?'pt':'total';
   const byPt=ids.slice().sort((a,b)=>t[b][key]-t[a][key]||t[b].pt-t[a].pt);
   const maxAbs=Math.max(1,...byPt.map(id=>Math.abs(t[id][key])));
@@ -1023,7 +1055,10 @@ function renderSettings(){
   h+='<ul class="plist">'+mems.map(prow).join('')+'</ul>';
   if(w)h+='<div class="addname"><input class="in" id="p-new" placeholder="新しいメンバーの名前" maxlength="20" autocomplete="off"><button class="btn sm" data-act="add-player">メンバーを追加</button></div><p class="msg" id="p-msg"></p>';
   h+='</section><section><div class="sechead"><h2>ゲスト</h2></div><p class="hint">たまに打つ人です。ゲストが入った日は、記録と精算はできますが、その日の分はメンバーも含めて成績・ランキングには入りません。対局日を作るときや編集のときに「ゲスト」で追加できます。</p>'
-    +(guests.length?'<ul class="plist">'+guests.map(prow).join('')+'</ul>':'<p class="hint">まだゲストはいません。</p>');
+    +(guests.length?'<ul class="plist">'+guests.map(prow).join('')+'</ul>':'<p class="hint">まだゲストはいません。</p>')
+    +'<div class="panel"><h3>ゲストがいる日の記録の残し方</h3><p class="hint">対局日を作るときにゲストを選ぶと、最初からこの残し方になります（作るときに変えることもできます）。一時保存にすると、その日になったら対局日ごと自動で消えます。</p>'
+    +(w?'<div class="seg wrap" role="group" aria-label="ゲストがいる日の記録の残し方">'+KEEP_OPTS.map(o=>'<button type="button" class="segb" data-act="guest-days" data-v="'+o[0]+'" aria-pressed="'+(o[0]===data.defaults.guestDays)+'">'+o[1]+'</button>').join('')+'</div>'
+      :'<p>'+KEEP_OPTS.find(o=>o[0]===data.defaults.guestDays)?.[1]+'</p>')+'</div>';
   h+='</section><section><div class="sechead"><h2>標準ルール</h2></div><p class="hint">新しい対局日を作るときの初期値です。対局日ごとにも変えられます。1位の順位点は持ち点・返し・ほかの順位点から決まります。</p>';
   if(w){
     h+='<div class="grid2">'+[[4,'四麻'],[3,'三麻']].map(m=>'<div class="panel"><h3>'+m[1]+'</h3>'+ruleFields('d'+m[0],m[0],data.defaults[m[0]])+'</div>').join('')+'</div>'
@@ -1170,10 +1205,13 @@ const act={
   tab(b){nav({tab:b.dataset.tab,sid:null});},
   open(b){nav({tab:'log',sid:b.dataset.sid});},
   back(){nav({sid:null});},
-  'new-open'(){newOpen=true;render();const el=$('#n-date');if(el)el.focus();},
+  'keep-pick'(b){if(b.parentElement.id==='n-keep')keepTouched=true;b.parentElement.querySelectorAll('.segb').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
+  'guest-days'(b){const v=Number(b.dataset.v);save(d=>{d.defaults.guestDays=v;},{done:'ゲストがいる日の残し方を「'+KEEP_OPTS.find(o=>o[0]===v)[1]+'」にしました'});},
+  'keep-forever'(){const s=cur();save(d=>{const x=d.sessions.find(y=>y.id===s.id);delete x.expires;},{done:'この日の記録はずっと残します'});},
+  'new-open'(){newOpen=true;keepTouched=false;render();const el=$('#n-date');if(el)el.focus();},
   'new-cancel'(){newOpen=false;render();},
   'n-mode'(b){nsMode=Number(b.dataset.v);document.querySelectorAll('[data-act="n-mode"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#n-rule').innerHTML=ruleFields('n',nsMode,data.defaults[nsMode]);},
-  mtoggle(b){if(b.dataset.locked)return toast('この日の記録があるメンバーは外せません');b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');},
+  mtoggle(b){if(b.dataset.locked)return toast('この日の記録があるメンバーは外せません');b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');syncKeep();},
   maddname(b){
     const p=b.dataset.prefix;const inp=$('#'+p+'-newname');const name=inp.value.trim();if(!name)return;
     const box=$('#'+p+'-members');
@@ -1181,14 +1219,15 @@ const act={
     let chip=ex?box.querySelector('[data-pid="'+ex.id+'"]'):[...box.querySelectorAll('[data-newname]')].find(x=>x.dataset.newname===name);
     if(!chip){chip=document.createElement('button');chip.type='button';chip.className='mchip';chip.dataset.act='mtoggle';chip.dataset.newname=name;if(b.dataset.guest)chip.dataset.guest='1';chip.innerHTML=esc(name)+(b.dataset.guest?'<span class="gtag">ゲスト</span>':'');box.appendChild(chip);}
     chip.setAttribute('aria-pressed','true');inp.value='';inp.focus();
+    if(p==='n')syncKeep();
   },
   flip(b){const el=document.getElementById(b.dataset.for);if(!el)return;const v=el.value.trim();el.value=/^[-−▲ー]/.test(v)?v.replace(/^[-−▲ー]+/,''):'-'+v.replace(/^\+/,'');el.focus();el.dispatchEvent(new Event('input',{bubbles:true}));},
   'new-create'(){
     const date=$('#n-date').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return setMsg('n-msg','日付を入れてください','err');
     const mem=collectMembers('n');if(mem.length<nsMode)return setMsg('n-msg','メンバーを'+nsMode+'人以上選んでください','err');
     const rr=readRule('n',nsMode);if(rr.err)return setMsg('n-msg',rr.err,'err');
-    const sid='s'+uid();const memo=$('#n-memo').value.trim();const mode=nsMode;
-    save(d=>{mem.forEach((m,k)=>{if(m.isNew)d.players.push(Object.assign({id:m.id,name:m.name,created:Date.now()+k},m.guest?{guest:true}:{}));});d.sessions.push({id:sid,date,mode,rule:rr.rule,members:mem.map(m=>m.id),games:[],chips:{},memo,created:Date.now()});},
+    const sid='s'+uid();const memo=$('#n-memo').value.trim();const mode=nsMode;const kd=Number(readKeep('n'))||0;
+    save(d=>{mem.forEach((m,k)=>{if(m.isNew)d.players.push(Object.assign({id:m.id,name:m.name,created:Date.now()+k},m.guest?{guest:true}:{}));});d.sessions.push(Object.assign({id:sid,date,mode,rule:rr.rule,members:mem.map(m=>m.id),games:[],chips:{},memo,created:Date.now()},kd?{expires:addDays(kd)}:{}));},
       {ui:{tab:'log',sid},done:'対局日を作成しました',before(){newOpen=false;}});
   },
   'edit-open'(){editOpen=true;render();},
@@ -1198,8 +1237,9 @@ const act={
     const mem=collectMembers('e');if(mem.length<s.mode)return setMsg('e-msg','メンバーを'+s.mode+'人以上選んでください','err');
     const lk=lockedIds(s);for(const id of lk){if(!mem.some(m=>m.id===id))return setMsg('e-msg','記録があるメンバーは外せません','err');}
     const rr=readRule('e',s.mode);if(rr.err)return setMsg('e-msg',rr.err,'err');
-    const memo=$('#e-memo').value.trim();
-    save(d=>{mem.forEach((m,k)=>{if(m.isNew)d.players.push(Object.assign({id:m.id,name:m.name,created:Date.now()+k},m.guest?{guest:true}:{}));});const x=d.sessions.find(y=>y.id===s.id);x.date=date;x.memo=memo;x.rule=rr.rule;x.members=mem.map(m=>m.id);},
+    const memo=$('#e-memo').value.trim();const kv=readKeep('e');
+    save(d=>{mem.forEach((m,k)=>{if(m.isNew)d.players.push(Object.assign({id:m.id,name:m.name,created:Date.now()+k},m.guest?{guest:true}:{}));});const x=d.sessions.find(y=>y.id===s.id);x.date=date;x.memo=memo;x.rule=rr.rule;x.members=mem.map(m=>m.id);
+      if(kv==='0')delete x.expires;else if(kv!=='cur')x.expires=addDays(Number(kv));},
       {done:'この日の設定を保存しました',before(){editOpen=false;}});
   },
   'g-kind'(b){
@@ -1335,7 +1375,7 @@ const act={
   'save-defaults'(){
     const a=readRule('d4',4);if(a.err)return setMsg('d-msg','四麻：'+a.err,'err');
     const c=readRule('d3',3);if(c.err)return setMsg('d-msg','三麻：'+c.err,'err');
-    save(d=>{d.defaults={"3":c.rule,"4":a.rule};},{done:'標準ルールを保存しました'});
+    save(d=>{d.defaults={"3":c.rule,"4":a.rule,guestDays:d.defaults.guestDays};},{done:'標準ルールを保存しました'});
   },
   'login-open'(){loginOpen=true;render();const el=$('#pw');if(el)el.focus();},
   login(){
@@ -1369,7 +1409,7 @@ const act={
       src.sessions.forEach(s=>{const n=clone(s);n.rule=normRule(n.rule,n.mode);n.chips=n.chips||{};n.memo=n.memo||'';if(typeof n.created!=='number')n.created=Date.now();
         n.games=n.games.map((g,i)=>{const x=clone(g);if(typeof x.seq!=='number')x.seq=i;return x;});
         const i=d.sessions.findIndex(x=>x.id===n.id);if(i>=0)d.sessions[i]=n;else d.sessions.push(n);});
-      if(src.defaults)d.defaults={"3":normRule(src.defaults[3],3),"4":normRule(src.defaults[4],4)};
+      if(src.defaults)d.defaults={"3":normRule(src.defaults[3],3),"4":normRule(src.defaults[4],4),guestDays:typeof src.defaults.guestDays==='number'?src.defaults.guestDays:d.defaults.guestDays};
     },{done:'記録を取り込みました',before(){importDraft=null;}});
   },
   'dl-json'(){
@@ -1427,7 +1467,20 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- start ---------- */
 let db=null,auth=null;
-function refresh(){if(loadedParts.size>=4){const prev=loaded?data:null;loaded=true;data=compose();if(prev)checkSeat(prev,data);render({keep:true});}}
+function refresh(){if(loadedParts.size>=4){const prev=loaded?data:null;loaded=true;data=compose();if(prev)checkSeat(prev,data);render({keep:true});purgeExpired();}}
+let purging=false;
+function purgeExpired(){
+  if(purging||canWrite!==true||loadedParts.size<4)return;
+  const today=todayStr(),gone=new Set(),keepMem=new Set();
+  raw.sessions.forEach((v,id)=>{if(v.expires&&v.expires<=today)gone.add(id);else (v.members||[]).forEach(m=>keepMem.add(m));});
+  if(!gone.size)return;
+  const w=[];const cand=new Set();
+  gone.forEach(id=>{w.push({k:'sessions/'+id,del:true});(raw.sessions.get(id).members||[]).forEach(m=>cand.add(m));});
+  raw.games.forEach((v,id)=>{if(gone.has(v.sid))w.push({k:'games/'+id,del:true});});
+  cand.forEach(m=>{const p=raw.players.get(m);if(p&&p.guest&&!keepMem.has(m))w.push({k:'players/'+m,del:true});});
+  purging=true;
+  commitWrites(w).then(()=>{toast('期限が来た一時保存の対局日を'+gone.size+'件消しました');},()=>{}).finally(()=>{purging=false;});
+}
 function checkSeat(prev,next){
   next.sessions.forEach(s=>{const o=prev.sessions.find(x=>x.id===s.id);const due=seatDue(s);if(due&&(!o||totalGames(o)<due))showSeat(due);});
 }
@@ -1436,7 +1489,7 @@ if(CONFIGURED){
   const fb=initializeApp(FIREBASE_CONFIG);
   db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),ignoreUndefinedProperties:true});
   auth=getAuth(fb);
-  onAuthStateChanged(auth,u=>{authUser=u;canWrite=!!u&&(!GROUP_UID||GROUP_UID.startsWith('__')||u.uid===GROUP_UID);render({keep:true});});
+  onAuthStateChanged(auth,u=>{authUser=u;canWrite=!!u&&(!GROUP_UID||GROUP_UID.startsWith('__')||u.uid===GROUP_UID);render({keep:true});purgeExpired();});
   onSnapshot(collection(db,'players'),snap=>{raw.players=new Map(snap.docs.map(x=>[x.id,x.data()]));loadedParts.add('p');refresh();},listenErr);
   onSnapshot(collection(db,'sessions'),snap=>{raw.sessions=new Map(snap.docs.map(x=>[x.id,x.data()]));loadedParts.add('s');refresh();},listenErr);
   onSnapshot(collection(db,'games'),snap=>{raw.games=new Map(snap.docs.map(x=>[x.id,x.data()]));loadedParts.add('g');refresh();},listenErr);
