@@ -1921,6 +1921,7 @@ function tEndSheet(){
   const ord=[0,1,2,3].sort((a,b)=>T.scores[b]-T.scores[a]||((a-T.chicha+4)%4)-((b-T.chicha+4)%4));
   let h=tHead('半荘終了')+'<ol class="tres">'+ord.map((i,k)=>'<li><span class="tpos">'+(k+1)+'</span><span class="tnm2">'+esc(T.names[i])+'</span><b class="'+(T.scores[i]<0?'dn':'')+'">'+fP(T.scores[i])+'</b></li>').join('')+'</ol>';
   if(T.bonus)h+='<p class="tnote">残っていた供託'+fP(T.bonus.pt)+'点は、トップの'+T.bonus.to.map(i=>esc(T.names[i])).join('・')+'に足してあります。</p>';
+  if(T.reason==='yame')h=h.replace('</ol>','</ol><p class="tnote">ラス親のアガリやめで終了しました。</p>');
   if(T.reason==='tobi')h=h.replace('</ol>','</ol><p class="tnote">'+T.tobis.map(t=>esc(T.names[t.i])+'がトビ'+(t.by!=null?'（'+esc(T.names[t.by])+'が飛ばした）':'')).join('、')+'で終了しました。</p>');
   h+='<div class="tbook"><p class="tlbl">スコア帳に記録</p>';
   const ses=tSes();
@@ -1955,6 +1956,13 @@ function tNextBtn(){
   return tSeatN()>=4?tB('next','席替えして次の半荘へ<small>起家が4回回りました</small>')
     :tB('next','次の半荘へ<small>起家は'+esc(T.names[(T.chicha+1)%4])+'（同じ席のまま・この席'+(tSeatN()+1)+'回目）</small>');
 }
+function tOyaStopSheet(i){
+  const rank=1+[0,1,2,3].filter(j=>T.scores[j]>T.scores[i]).length;
+  return tSheetBox(i,'<div class="tsh"><b>ラス親の和了</b></div>'
+    +'<p class="tnote">'+esc(T.names[i])+'は今 '+fP(T.scores[i])+'点で'+rank+'位です。連荘して続けるか、ここでアガリやめにするか選んでください。</p>'
+    +'<div class="tfoot"><button class="tok" data-t="oya-go" style="background:#3a3a3c">連荘する<br><small>南4局 '+T.honba+'本場へ</small></button>'
+    +'<button class="tok" data-t="oya-stop">アガリやめ<br><small>ここで半荘終了</small></button></div>');
+}
 function tDiceSheet(s){
   const F='⚀⚁⚂⚃⚄⚅';
   return tSheetBox(0,tHead('サイコロ')+'<div class="tdice"><span>'+F[s.a-1]+'</span><span>'+F[s.b-1]+'</span></div><p class="tdsum">'+(s.a+s.b)+'</p><button class="tok" data-t="dice">もう一度ふる</button>');
@@ -1967,6 +1975,7 @@ function tRender(){
     sh=s.k==='agari'?tAgariSheet(s):s.k==='ryu'?tRyuSheet(s):s.k==='menu'?tMenuSheet():s.k==='log'?tLogSheet():s.k==='edit'?tEditSheet():s.k==='end'?tEndSheet():s.k==='dice'?tDiceSheet(s)
       :s.k==='rcancel'?tConfirmSheet(s.i,esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
       :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
+      :s.k==='oyastop'?tOyaStopSheet(s.i)
       :s.k==='switch'?tConfirmSheet(0,'途中の半荘があります','今の半荘をやめて、この対局日のメンバーで始め直しますか？（今の点数は消えます）','switch-ok','やめて始め直す')
       :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
   tRoot.innerHTML=tBoard()+sh+(tFx?tFxHtml(tFx):'');
@@ -1975,7 +1984,7 @@ function tRender(){
 /* ---------- 操作 ---------- */
 const TA={
   exit(){tClose();},
-  bg(b,e){if(e.target===b){tSheet=null;tRender();}},
+  bg(b,e){if(e.target===b&&!(tSheet&&tSheet.k==='oyastop')){tSheet=null;tRender();}},
   close(){tSheet=null;tRender();},
   chi(b){document.querySelectorAll('#t-chi [data-t="chi"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
   rule(b){b.parentElement.querySelectorAll('[data-t="rule"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
@@ -2026,10 +2035,13 @@ const TA={
     T.kyotaku=0;
     if(ws.some(x=>x.w===oya))tAdvance(true);else{T.honba=0;tAdvance(false);}
     tTobiCheck(ws[0].w);
-    tSave();tDiff=null;tSheet=T.ended?{k:'end'}:null;
+    const lastOya=!T.ended&&T.round===7&&ws.some(x=>x.w===oya);
+    tSave();tDiff=null;tSheet=T.ended?{k:'end'}:lastOya?{k:'oyastop',i:oya}:null;
     tPlayFx(fx,old);
   },
   'fx-close'(){tFxClose();},
+  'oya-go'(){tSheet=null;tRender();},
+  'oya-stop'(){tPush('アガリやめ');tFinish('yame');tSave();tSheet={k:'end'};tRender();},
   riichi(b){
     if(T.ended){tSheet={k:'end'};return tRender();}
     const i=Number(b.dataset.i);
