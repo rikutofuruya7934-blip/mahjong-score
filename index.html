@@ -2118,7 +2118,15 @@ const tSndOn=()=>store.get('mj-table-snd')!=='0';
 const T_RIICHI_LINES=['リーチ','リーチ！','リーチ！！','りーち','リーチや！','リーチいくで','リーチです','はい、リーチ'];
 let tAC=null;
 function tAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;tAC=tAC||new AC();if(tAC.state==='suspended')tAC.resume();return tAC;}catch(e){return null;}}
+/* 読み上げ用の読み（漢字のままだと「ちょうみつる」などと読まれるため、カタカナに直してから読ませる） */
+const T_YOMI={'国士無双十三面待ち':'コクシムソウ ジュウサンメンマチ','純正九蓮宝燈':'ジュンセイ チューレンポウトウ','四暗刻単騎':'スーアンコウ タンキ',
+  '数え役満':'カゾエヤクマン','三倍満':'サンバイマン','国士無双':'コクシムソウ','九蓮宝燈':'チューレンポウトウ','四暗刻':'スーアンコウ','大三元':'ダイサンゲン',
+  '字一色':'ツーイーソー','小四喜':'ショウスーシー','大四喜':'ダイスーシー','緑一色':'リューイーソー','清老頭':'チンロウトウ','四槓子':'スーカンツ',
+  '天和':'テンホー','地和':'チーホー','満貫':'マンガン','跳満':'ハネマン','倍満':'バイマン','役満':'ヤクマン','・':'、'};
+const T_YOMI_KEYS=Object.keys(T_YOMI).sort((a,b)=>b.length-a.length);
+const tYomi=t=>T_YOMI_KEYS.reduce((x,k)=>x.split(k).join(T_YOMI[k]),t);
 function tSay(text,o){
+  text=tYomi(text);
   try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();
     const pick=a=>a[Math.floor(Math.random()*a.length)];
     const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';const vs=ss.getVoices().filter(v=>/^ja/i.test(v.lang));if(vs.length)u.voice=pick(vs);
