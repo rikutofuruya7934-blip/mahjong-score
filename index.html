@@ -404,6 +404,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tnote{font-size:.82rem;color:#b8b8bd;margin:8px 0 0;line-height:1.55}
 .tmenu{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .tmenu .tbtn{align-items:flex-start;padding:10px 14px;width:100%}
+.tsub{display:flex;gap:6px;margin-top:10px}.tsub .tbtn{flex:1;min-height:36px;font-size:.82rem;background:none}
 .tmenu .tbtn.tmain{background:#2e9d5b;border-color:#2e9d5b;font-size:1rem}
 .tmenu .tbtn.tmain small{color:#e3f6ea}
 .tlog{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -1825,7 +1826,7 @@ function tBoard(){
     +[0,1,2,3].map(tPanel).join('')
     +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
       +[0,1,2,3].map(i=>T.riichi[i]?'<i class="tstk k'+i+'"></i>':'').join('')
-      +'<span class="tc-r">'+(T.ended?'終了':T_ROUND[Math.min(T.round,11)])+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/4</span><span class="tc-m">メニュー</span></button>'
+      +'<span class="tc-r">'+(T.ended?'終了':T_ROUND[Math.min(T.round,11)])+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/4</span><span class="tc-m">'+(T.ended?'結果・記録':'メニュー')+'</span></button>'
     +'<div class="tbar bot"><button class="tcorner" data-t="exit">← 戻る</button>'+info+'<button class="tcorner" data-t="dice">サイコロ</button></div>'
     +'</div>';
 }
@@ -1990,7 +1991,7 @@ function tEndSheet(){
     h+='<div class="tmenu">'+book+tB('next','次の半荘へ<small>'+(book?'記録せずに進みます・':'')+nx+'</small>')+undo+tB('new','最初の画面に戻る<small>メンバーや席を選び直します</small>')+'</div>';
     if(!book)h+='<p class="tnote">スコア帳の対局日とつないで始めると、ここからそのまま記録できます。</p>';
   }
-  h+='</div>';
+  h+='</div><div class="tsub">'+tB('log','これまでの局')+tB('edit','点数・局を直す')+'</div>';
   return tSheetBox(0,h);
 }
 function tBookCalc(){
@@ -2028,7 +2029,7 @@ function tRender(){
     sh=s.k==='agari'?tAgariSheet(s):s.k==='ryu'?tRyuSheet(s):s.k==='menu'?tMenuSheet():s.k==='log'?tLogSheet():s.k==='edit'?tEditSheet():s.k==='end'?tEndSheet():s.k==='dice'?tDiceSheet(s)
       :s.k==='rcancel'?tConfirmSheet(s.i,esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
       :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
-      :s.k==='skip'?tConfirmSheet(0,'記録せずに次へ','この半荘の結果はスコア帳に残りません。次の半荘に進みますか？','skip-ok','記録せずに次の半荘へ')
+      :s.k==='skip'?tSheetBox(0,tHead('記録せずに次へ')+'<p class="tnote">この半荘の結果はスコア帳に残りません。</p><div class="tfoot"><button class="tok" data-t="end" style="background:#3a3a3c">戻る</button><button class="tok" data-t="skip-ok">記録しない<br><small>次の半荘へ</small></button></div>')
       :s.k==='oyastop'?tOyaStopSheet(s.i)
       :s.k==='switch'?tConfirmSheet(0,'途中の半荘があります','今の半荘をやめて、この対局日のメンバーで始め直しますか？（今の点数は消えます）','switch-ok','やめて始め直す')
       :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
@@ -2106,7 +2107,7 @@ const TA={
     tPush(T.names[i]+'のリーチ');T.scores[i]-=1000;T.kyotaku++;T.riichi[i]=true;tSave();tRender();tRiichiSound();
   },
   'rcancel-ok'(){const i=tSheet.i;tPush(T.names[i]+'のリーチ取り消し');T.scores[i]+=1000;T.kyotaku=Math.max(0,T.kyotaku-1);T.riichi[i]=false;tSave();tSheet=null;tRender();},
-  menu(){tSheet={k:'menu'};tRender();},
+  menu(){tSheet={k:T.ended?'end':'menu'};tRender();},
   ryu(){tSheet={k:'ryu',ten:T.riichi.slice()};tRender();},
   ten(b){const i=Number(b.dataset.v);tSheet.ten[i]=!tSheet.ten[i];tRender();},
   'ryu-ok'(){
