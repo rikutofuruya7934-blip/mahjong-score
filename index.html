@@ -372,7 +372,13 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tbtn.win.cur{outline:2px solid #ffd23f;outline-offset:1px}
 .tlbl small{font-weight:600;font-size:.68rem}
 .trow.han .tbtn,.trow.fu .tbtn{min-width:56px;padding:4px 7px;min-height:44px}
-.tsheet.side .trow{gap:5px;margin-top:6px}
+.tsheet.side .trow{gap:5px;margin-top:5px}
+.tsheet.side{padding:7px 12px 8px}
+.tsheet.side .tfoot{margin-top:7px}
+.tsheet.side .ttop{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}
+.tsheet.side .ttop .tsh,.tsheet.side .ttop .trow{display:contents}
+.tsheet.side .ttop .tsh b{flex:none;margin-right:4px}
+.tsheet.side .ttop .tx{order:9;margin-left:auto}
 .tsheet.side .trow.han .tbtn,.tsheet.side .trow.fu .tbtn{min-width:0;padding:3px 6px;font-size:.86rem}
 .tfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:stretch}
 .tfoot .tprev{flex:999 1 250px;margin:0}
@@ -1838,22 +1844,23 @@ const tCur=s=>s.wins.find(x=>x.w===s.cur)||s.wins[0];
 function tHandShort(x){const h=tHandOf(x);return h?tHandLabel(h).replace('（満貫）',''):'未入力';}
 function tAgariSheet(s){
   const i=s.i,tsumo=s.how==='tsumo',c=tCur(s),isOya=c.w===tOya();
-  let h=tHead(esc(T.names[i])+'の和了',i===tOya()?'<span class="tchip">親</span>':'');
+  let h='<div class="ttop">'+tHead(esc(T.names[i])+'の和了',i===tOya()?'<span class="tchip">親</span>':'');
   h+='<div class="trow">'+tB('how','ツモ',s.how==='tsumo',' data-v="tsumo"')+tB('how','ロン',s.how==='ron',' data-v="ron"');
   if(s.how==='ron')h+='<span class="tlbl sep">誰から</span>'+[1,2,3].map(k=>(i+k)%4).map(j=>tB('from',esc(T.names[j]),s.from===j,' data-v="'+j+'"')).join('');
-  h+='</div>';
+  h+='</div></div>';
   if(s.how==='ron'&&s.from!=null){
-    h+='<div class="trow"><span class="tlbl">ロンした人<small>（ダブロン・トリロンは追加）</small></span>'+[1,2,3].map(k=>(s.from+k)%4).map(j=>{const x=s.wins.find(y=>y.w===j);
+    h+='<div class="trow"><span class="tlbl">ロンした人<small>（ダブロンは追加）</small></span>'+[1,2,3].map(k=>(s.from+k)%4).map(j=>{const x=s.wins.find(y=>y.w===j);
       return '<button class="tbtn win'+(x&&s.cur===j&&s.wins.length>1?' cur':'')+'" data-t="win" data-v="'+j+'" aria-pressed="'+!!x+'">'+esc(T.names[j])+(x?'<small>'+tHandShort(x)+'</small>':'<small>＋追加</small>')+'</button>';}).join('')+'</div>';
   }
   if(s.how){
     const lead=s.wins.length>1?'<span class="tlbl">'+esc(T.names[c.w])+'</span>':'';
     h+='<div class="trow han">'+lead+[1,2,3,4].map(n=>tB('han',n+'翻',c.han===n,' data-v="'+n+'"')).join('')
-      +T_LIM.map(l=>tB('lim','<b>'+(l[0]==='数え役満'?'数え役満':l[0])+'</b><small>'+tPayText(l[1],isOya,tsumo)+'</small>',c.lim===l[0],' data-v="'+l[0]+'"')).join('')
-      +tB('yk','<b>役満</b><small>'+tPayText(8000,isOya,tsumo)+'</small>',!!c.yks,' data-v="1"')+'</div>';
+      +'</div>';
     if(c.han){
       h+='<div class="trow fu">'+T_FUS.filter(f=>tFuOk(c.han,f,tsumo)).map(f=>tB('fu','<b>'+f+'符</b><small>'+tPayText(tBase({han:c.han,fu:f}),isOya,tsumo)+'</small>',c.fu===f,' data-v="'+f+'"')).join('')+'</div>';
     }
+    h+='<div class="trow han">'+T_LIM.map(l=>tB('lim','<b>'+(l[0]==='数え役満'?'数え役満':l[0])+'</b><small>'+tPayText(l[1],isOya,tsumo)+'</small>',c.lim===l[0],' data-v="'+l[0]+'"')).join('')
+      +tB('yk','<b>役満</b><small>'+tPayText(8000,isOya,tsumo)+'</small>',!!c.yks,' data-v="1"')+'</div>';
     if(c.yks){
       const opt=v=>'<option value="">役を選ぶ</option>'+YAKU.map(n=>'<option'+(n===v?' selected':'')+'>'+n+'</option>').join('');
       h+='<div class="trow"><span class="tlbl">役満</span>'+c.yks.map((p,k)=>'<select class="tin tyk" data-k="'+k+'" aria-label="役満の名前">'+opt(p.name)+'</select>'
