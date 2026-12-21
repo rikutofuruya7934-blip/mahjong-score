@@ -298,6 +298,41 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tdiff{flex:none;width:42px;height:42px;border-radius:9px;background:#1d3b1f;color:#fff;border:1.5px solid rgba(255,255,255,.35);font-size:1.35rem;font-weight:900}
 .tdiff.on{background:#fff;color:#1d3b1f}
 .tdiff{touch-action:none;-webkit-touch-callout:none}
+/* 和了の演出 */
+.tbox{position:relative}
+.tdelta{position:absolute;right:56px;top:-6px;font-family:var(--num);font-weight:900;font-size:1.3rem;pointer-events:none;animation:tfxFloat 1.6s ease-out forwards;text-shadow:0 2px 6px #000}
+.tdelta.up{color:#7cc0ff}.tdelta.dn{color:#ff8a80}
+.tboard.shake{animation:tfxShake .5s .15s}
+.tfx{position:absolute;inset:0;z-index:20;overflow:hidden;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.25),rgba(0,0,0,.82) 70%);animation:tfxBg .2s ease-out}
+.tfx-in{position:absolute;left:50%;top:50%;width:min(380px,92vw);transform:translate(-50%,-50%) rotate(var(--rot));text-align:center;pointer-events:none}
+.tfx-rays{position:absolute;left:50%;top:50%;width:1000px;height:1000px;margin:-500px 0 0 -500px;border-radius:50%;z-index:-1;
+  background:repeating-conic-gradient(from 0deg,rgba(255,210,63,.28) 0 7deg,transparent 7deg 18deg);
+  -webkit-mask-image:radial-gradient(circle,#000 12%,transparent 62%);mask-image:radial-gradient(circle,#000 12%,transparent 62%);
+  animation:tfxSpin 7s linear infinite,tfxRayIn .45s ease-out both}
+.tfx.lv1 .tfx-rays{opacity:.45}
+.tfx.lv3 .tfx-rays{animation-duration:3.5s,.45s}
+.tfx-call{font-size:clamp(4.2rem,24vw,7rem);font-weight:900;line-height:1;color:#fff;letter-spacing:.04em;-webkit-text-stroke:3px #111;paint-order:stroke fill;
+  text-shadow:0 7px 0 #b8860b,0 0 34px rgba(255,210,63,.85);animation:tfxSlam .5s cubic-bezier(.2,1.7,.35,1) both}
+.tfx-hand{margin-top:14px;font-size:clamp(2rem,12vw,3.4rem);font-weight:900;line-height:1.1;color:#ffd23f;-webkit-text-stroke:2px #3a2600;paint-order:stroke fill;text-shadow:0 4px 0 #6b4a00;animation:tfxPop .45s cubic-bezier(.2,1.7,.35,1) both}
+.tfx-pt{margin-top:6px;font-size:1.1rem;font-weight:800;color:#fff;text-shadow:0 2px 6px #000;animation:tfxPop .4s ease-out both}
+.tfx-pt b{font-family:var(--num);font-size:1.9rem;color:#7cc0ff}
+.tfx-yk{font-size:1.4rem;font-weight:900;letter-spacing:.5em;color:#fff;margin-bottom:6px;animation:tfxPop .4s .1s both}
+.tfx.lv4{animation:tfxBg .2s ease-out,tfxFlashBg 1.2s ease-out}
+.tfx.lv4 .tfx-call,.tfx.lv4 .tfx-hand{background:linear-gradient(90deg,#ff5f6d,#ffc371,#fff27a,#7dffb0,#6ec8ff,#c58bff,#ff5f6d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke:0;text-shadow:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.9)) drop-shadow(0 0 14px rgba(255,255,255,.55))}
+.tfx.lv4 .tfx-call{animation:tfxSlam .6s cubic-bezier(.2,1.7,.35,1) both,tfxRainbow 1.2s linear infinite}
+.tfx.lv4 .tfx-hand{animation:tfxPop .45s cubic-bezier(.2,1.7,.35,1) both,tfxRainbow 1.2s linear infinite}
+.tfx.lv4 .tfx-rays{background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.35) 0 6deg,transparent 6deg 15deg);animation-duration:2.5s,.45s}
+.tfx-call.long{font-size:clamp(3rem,18vw,5.2rem);letter-spacing:0}
+@keyframes tfxSlam{0%{transform:scale(3.2);opacity:0}55%{transform:scale(.88);opacity:1}100%{transform:scale(1)}}
+@keyframes tfxPop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes tfxSpin{to{transform:rotate(360deg)}}
+@keyframes tfxRayIn{from{opacity:0;scale:.3}}
+@keyframes tfxBg{from{opacity:0}}
+@keyframes tfxFlashBg{0%{box-shadow:inset 0 0 0 2000px rgba(255,255,255,.85)}100%{box-shadow:inset 0 0 0 2000px rgba(255,255,255,0)}}
+@keyframes tfxRainbow{to{background-position:200% 0}}
+@keyframes tfxShake{0%,100%{transform:none}15%{transform:translate(-7px,5px)}30%{transform:translate(7px,-6px)}45%{transform:translate(-5px,-4px)}60%{transform:translate(5px,6px)}80%{transform:translate(-3px,2px)}}
+@keyframes tfxFloat{0%{transform:translateY(6px);opacity:0}15%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tboard.shake,.tfx-rays{animation:none}}
 .tsc.diff.up{color:#5aa9ff}.tsc.diff.dn{color:#ff6b6b}
 .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:44px;flex:none}
 .tb{border:1.5px solid rgba(255,255,255,.35);border-radius:10px;color:#fff;background:#1d3b1f;font-weight:900;font-size:1rem;letter-spacing:.06em}
@@ -1751,7 +1786,7 @@ function tPanel(i){
 }
 function tBoard(){
   const info='<span class="tinfo">'+tRoundText()+'</span>';
-  return '<div class="tboard">'
+  return '<div class="tboard'+(tFx&&tFx.lv>=2?' shake':'')+'">'
     +'<div class="tbar top">'+info+'</div>'
     +[0,1,2,3].map(tPanel).join('')
     +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
@@ -1861,7 +1896,7 @@ function tMenuSheet(){
     +(T.ended?'':'<button class="tok" data-t="ryu">流局</button>')
     +'<div class="tmenu">'
     +(last?tB('undo','1つ前に戻す<small>'+esc(last)+'を取り消す</small>'):'')
-    +tB('snd','リーチの声：'+(tSndOn()?'あり':'なし')+'<small>押すと切り替わります</small>')
+    +tB('snd','効果音・声：'+(tSndOn()?'あり':'なし')+'<small>リーチと和了のときに鳴ります。押すと切り替わります</small>')
     +tB('log','これまでの局')
     +tB('edit','点数・局を直す')
     +(T.ended?tB('end','結果を見る'):tB('finish','ここで半荘を終わる'))
@@ -1934,7 +1969,7 @@ function tRender(){
       :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
       :s.k==='switch'?tConfirmSheet(0,'途中の半荘があります','今の半荘をやめて、この対局日のメンバーで始め直しますか？（今の点数は消えます）','switch-ok','やめて始め直す')
       :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
-  tRoot.innerHTML=tBoard()+sh;
+  tRoot.innerHTML=tBoard()+sh+(tFx?tFxHtml(tFx):'');
 }
 
 /* ---------- 操作 ---------- */
@@ -1981,7 +2016,8 @@ const TA={
   pao(b){const c=tCur(tSheet);c.pao=b.dataset.v===''?null:Number(b.dataset.v);if(c.pao!=null&&c.yks.length>1&&!c.yks.some(p=>p.pao)){const k=c.yks.findIndex(p=>/大三元|大四喜|四槓子/.test(p.name));c.yks[k>=0?k:0].pao=true;}tRender();},
   'agari-ok'(){
     const s=tSheet,tsumo=s.how==='tsumo';if(!s.wins.every(x=>tHandOf(x)))return;
-    const d=tAgariAll(s),oya=tOya(),ws=tWinOrder(s);
+    const d=tAgariAll(s),oya=tOya(),ws=tWinOrder(s),old=T.scores.slice();
+    const fx=tMakeFx(s,ws);
     const txt=ws.map(x=>T.names[x.w]+(tsumo?' ツモ ':' ロン ')+tHandLabel(tHandOf(x))).join('／')+(tsumo?'':'（'+T.names[s.from]+'から）');
     tPush(T_ROUND[T.round]+'局の'+ws.map(x=>T.names[x.w]).join('・')+'の和了');
     T.log.push({r:T_ROUND[T.round]+'局 '+T.honba+'本場',t:(ws.length===2?'ダブロン：':ws.length===3?'トリロン：':'')+txt,d,yk:ws.some(x=>x.yks)});
@@ -1990,8 +2026,10 @@ const TA={
     T.kyotaku=0;
     if(ws.some(x=>x.w===oya))tAdvance(true);else{T.honba=0;tAdvance(false);}
     tTobiCheck(ws[0].w);
-    tSave();tDiff=null;tSheet=T.ended?{k:'end'}:null;tRender();
+    tSave();tDiff=null;tSheet=T.ended?{k:'end'}:null;
+    tPlayFx(fx,old);
   },
+  'fx-close'(){tFxClose();},
   riichi(b){
     if(T.ended){tSheet={k:'end'};return tRender();}
     const i=Number(b.dataset.i);
@@ -2079,11 +2117,85 @@ tRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.pr
 const tSndOn=()=>store.get('mj-table-snd')!=='0';
 const T_RIICHI_LINES=['リーチ','リーチ！','リーチ！！','りーち','リーチや！','リーチいくで','リーチです','はい、リーチ'];
 let tAC=null;
+function tAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;tAC=tAC||new AC();if(tAC.state==='suspended')tAC.resume();return tAC;}catch(e){return null;}}
+function tSay(text,o){
+  try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();
+    const pick=a=>a[Math.floor(Math.random()*a.length)];
+    const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';const vs=ss.getVoices().filter(v=>/^ja/i.test(v.lang));if(vs.length)u.voice=pick(vs);
+    u.pitch=(o&&o.pitch)||0.8+Math.random()*0.6;u.rate=(o&&o.rate)||1.05+Math.random()*0.25;u.volume=1;
+    setTimeout(()=>ss.speak(u),(o&&o.delay)||0);}catch(e){}
+}
+/* ---------- 和了の演出（ドドン！） ---------- */
+let tFx=null,tFxTimer=null,tFxOld=null;
+function tLevel(h){
+  if(h.yk||h.lim==='数え役満')return 4;
+  if(h.lim==='倍満'||h.lim==='三倍満')return 3;
+  if(h.lim||tBase(h)>=2000)return 2;
+  return 1;
+}
+function tFxHand(h){
+  if(h.yk)return h.names&&h.names.length?h.names.join('・'):'役満';
+  if(h.lim)return h.lim;
+  return tBase(h)===2000?'満貫':h.han+'翻'+h.fu+'符';
+}
+function tMakeFx(s,ws){
+  const tsumo=s.how==='tsumo',st=tSticks(ws);
+  const lines=ws.map((x,k)=>{const h=tHandOf(x),e=tAgari(x.w,tsumo,s.from,h,{honba:true,kyotaku:st[k]});
+    return {name:T.names[x.w],hand:tFxHand(h),yk:!!h.yk,pt:'+'+fP(e[x.w]),lv:tLevel(h)};});
+  const lv=Math.max(...lines.map(l=>l.lv));
+  const call=ws.length===3?'トリロン':ws.length===2?'ダブロン':tsumo?'ツモ':'ロン';
+  return {seat:ws[0].w,call,lines,lv,yk:lines.some(l=>l.yk)};
+}
+function tFxHtml(f){
+  return '<div class="tfx lv'+f.lv+'" data-t="fx-close"><div class="tfx-in" style="--rot:'+T_ROT[f.seat]+'deg">'
+    +'<div class="tfx-rays"></div>'+(f.yk?'<div class="tfx-yk">役満</div>':'')
+    +'<div class="tfx-call'+(f.call.length>=4?' long':'')+'">'+f.call+'</div>'
+    +f.lines.map((l,k)=>'<div class="tfx-hand" style="animation-delay:'+(0.28+k*0.15)+'s">'+esc(l.hand)+'</div><div class="tfx-pt" style="animation-delay:'+(0.42+k*0.15)+'s">'+esc(l.name)+'　<b>'+l.pt+'</b></div>').join('')
+    +'</div></div>';
+}
+function tFxSound(f){
+  if(!tSndOn())return;
+  const ac=tAudio();
+  if(ac){
+    const t=ac.currentTime+0.02;
+    const drum=(at,f0,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(38,at+0.4);
+      g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.008);g.gain.exponentialRampToValueAtTime(0.001,at+0.6);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+0.65);
+      const n=Math.floor(ac.sampleRate*0.05),b=ac.createBuffer(1,n,ac.sampleRate),dd=b.getChannelData(0);for(let k=0;k<n;k++)dd[k]=(Math.random()*2-1)*(1-k/n);
+      const src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g2=ac.createGain();src.buffer=b;lp.type='lowpass';lp.frequency.value=900;g2.gain.value=vol*0.6;src.connect(lp);lp.connect(g2);g2.connect(ac.destination);src.start(at);};
+    const crash=(at,len,vol)=>{const n=Math.floor(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),dd=b.getChannelData(0);for(let k=0;k<n;k++)dd[k]=(Math.random()*2-1)*Math.pow(1-k/n,2.5);
+      const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain();src.buffer=b;hp.type='highpass';hp.frequency.value=4500;g.gain.value=vol;src.connect(hp);hp.connect(g);g.connect(ac.destination);src.start(at);};
+    const note=(at,fr,len,vol,type)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=fr;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.02);g.gain.exponentialRampToValueAtTime(0.001,at+len);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+len+0.05);};
+    drum(t,150,0.9);drum(t+0.17,170,1.0);
+    if(f.lv>=2)crash(t+0.17,0.7,0.25);
+    if(f.lv>=3){drum(t+0.34,190,1.0);crash(t+0.34,1.2,0.35);}
+    if(f.lv>=4){[523,659,784,1047,1319].forEach((fr,k)=>note(t+0.55+k*0.09,fr,0.9,0.18,'sawtooth'));[1047,1319,1568].forEach(fr=>note(t+1.05,fr,1.6,0.12,'triangle'));crash(t+1.05,1.8,0.3);}
+  }
+  const l=f.lines[0];
+  tSay(f.call+'！'+(f.lv>=2?l.hand+'！':''),{delay:f.lv>=4?1500:450,pitch:f.lv>=3?1.3:1.0,rate:1.1});
+}
+function tPlayFx(f,old){
+  clearTimeout(tFxTimer);tFx=f;tFxOld=old;tRender();tFxSound(f);
+  tFxTimer=setTimeout(tFxClose,f.lv>=4?4200:f.lv===3?3000:2200);
+}
+function tFxClose(){
+  if(!tFx)return;clearTimeout(tFxTimer);tFx=null;tRender();
+  const old=tFxOld;tFxOld=null;if(old)tCountUp(old);
+}
+function tCountUp(old){
+  const t0=performance.now(),dur=900,ease=p=>1-Math.pow(1-p,3);
+  const els=[0,1,2,3].map(i=>document.getElementById('tsc-'+i));
+  els.forEach((el,i)=>{if(!el||old[i]===T.scores[i])return;const x=T.scores[i]-old[i];
+    const f=document.createElement('span');f.className='tdelta '+(x>0?'up':'dn');f.textContent=(x>0?'+':'−')+Math.abs(x);el.parentElement.appendChild(f);setTimeout(()=>f.remove(),1700);});
+  const step=now=>{const p=Math.min(1,(now-t0)/dur);
+    els.forEach((el,i)=>{if(!el||!el.isConnected||tDiff!=null)return;const v=Math.round((old[i]+(T.scores[i]-old[i])*ease(p))/100)*100;el.textContent=p<1?v:T.scores[i];});
+    if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
 function tRiichiSound(){
   if(!tSndOn())return;
   try{
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(AC){tAC=tAC||new AC();const ac=tAC;if(ac.state==='suspended')ac.resume();
+    const ac=tAudio();
+    if(ac){
       const n=Math.floor(ac.sampleRate*0.07),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
       for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/n,4);
       const src=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
@@ -2115,7 +2227,7 @@ let tWl=null;
 async function tWake(on){try{if(on&&!tWl&&'wakeLock' in navigator){tWl=await navigator.wakeLock.request('screen');tWl.addEventListener('release',()=>{tWl=null;});}else if(!on&&tWl){await tWl.release();tWl=null;}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!tRoot.hidden&&document.visibilityState==='visible')tWake(true);});
 function tOpen(){tLoad();tRoot.hidden=false;document.documentElement.classList.add('tbl-open');store.set('mj-tbl',1);tSheet=T&&T.ended?{k:'end'}:null;tDiff=null;tRender();tWake(true);}
-function tClose(){tRoot.hidden=true;tRoot.innerHTML='';document.documentElement.classList.remove('tbl-open');store.del('mj-tbl');tWake(false);}
+function tClose(){clearTimeout(tFxTimer);tFx=null;tFxOld=null;tRoot.hidden=true;tRoot.innerHTML='';document.documentElement.classList.remove('tbl-open');store.del('mj-tbl');tWake(false);}
 function tOpenFor(sid){
   tLoad();
   if(T&&!T.ended&&T.sid===sid)return tOpen();
