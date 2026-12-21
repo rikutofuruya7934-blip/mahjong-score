@@ -242,6 +242,17 @@ thead th{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;b
 .lc-li b{font-family:var(--num);font-weight:600;margin-left:4px}
 .lc-sw{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;flex:none}
 .lc-sw.dash{background-image:linear-gradient(90deg,transparent 50%,var(--surface) 50%)!important;background-size:6px 3px}
+.dl{gap:8px}
+.dl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dl-head b{font-family:var(--num)}
+.dl-lv{font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid}
+.dl-lv.ok{color:var(--accent);border-color:var(--accent)}
+.dl-lv.warn{color:var(--gold);border-color:var(--gold)}
+.dl-lv.bad{color:var(--minus);border-color:var(--minus)}
+.dl-bar{position:relative;display:block;height:8px;border-radius:4px;background:var(--surface-2)}
+.dl-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.dl-bar i.ok{background:var(--accent)} .dl-bar i.warn{background:var(--gold)} .dl-bar i.bad{background:var(--minus)}
+.dl-bar em{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
 /* totals */
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .period{color:var(--muted);font-size:.85rem}
@@ -696,10 +707,19 @@ function renderHeader(){
   return '<header class="top"><div class="wrap"><div class="brand"><h1>麻雀スコア帳</h1><span class="stick" aria-hidden="true"><i></i></span><span class="auth">'+auth+'</span></div>'
     +'<nav class="tabs" aria-label="表示切り替え">'+tabs.map(t=>'<button class="tab" data-act="tab" data-tab="'+t[0]+'" aria-current="'+(ui.tab===t[0]?'page':'false')+'">'+t[1]+'</button>').join('')+'</nav></div></header>';
 }
+/* データ量：サイトを1回開くと全ドキュメントを読む。無料枠は1日5万回の読み込み */
+const READ_QUOTA=50000;
+function dataLoad(){
+  const nP=data.players.length,nS=data.sessions.length,nG=data.sessions.reduce((a,s)=>a+s.games.length,0);
+  const reads=nP+nS+nG+1,cap=Math.floor(READ_QUOTA/reads);
+  const lv=cap>=300?{k:'ok',t:'安全'}:cap>=120?{k:'warn',t:'注意'}:{k:'bad',t:'そろそろ引っ越し'};
+  return {nP,nS,nG,reads,cap,lv};
+}
 function renderLog(){
   const w=canWrite===true;
   const list=data.sessions.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
-  let h='<div class="sechead"><h2>対局記録</h2>'+(w&&!newOpen&&list.length?'<button class="btn primary" data-act="new-open">＋ 対局日を追加</button>':'')+'</div>';
+  const dl=dataLoad();
+  let h=(w&&dl.lv.k!=='ok'?'<p class="notice">記録がだいぶ増えてきました（データ量：'+dl.lv.t+'）。「メンバー・設定」タブの「データ量」を見てください。</p>':'')+'<div class="sechead"><h2>対局記録</h2>'+(w&&!newOpen&&list.length?'<button class="btn primary" data-act="new-open">＋ 対局日を追加</button>':'')+'</div>';
   if(w&&newOpen)h+=newPanel();
   if(!list.length){
     if(!newOpen)h+='<div class="empty"><span class="stick big" aria-hidden="true"><i></i></span><p class="e1">まだ対局の記録がありません</p><p class="e2">打った日ごとに「対局日」を作って、半荘ごとのスコアとその日のチップを入れていきます。日ごとの合計、通算成績、ランキングは自動で計算されます。</p>'+(w?'<button class="btn primary" data-act="new-open">＋ 最初の対局日を追加</button>':'')+'</div>';
@@ -940,9 +960,10 @@ function renderTotals(){
     const days=list.slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
     if(days.length){
       const xs=['開始'],acc={},ser=byPt.map(id=>{acc[id]=0;return {id,name:pName(id),color:colorOf(id),values:[0]};});
-      days.forEach(d=>{const dt=dayTotals(d);const a=d.date.split('-').map(Number);xs.push(a[1]+'/'+a[2]);ser.forEach(sr=>{if(dt[sr.id])acc[sr.id]+=dt[sr.id][key];sr.values.push(r1(acc[sr.id]));});});
+      const perDay={},seenDay={};days.forEach(d=>{perDay[d.date]=(perDay[d.date]||0)+1;});
+      days.forEach(d=>{const dt=dayTotals(d);const a=d.date.split('-').map(Number);seenDay[d.date]=(seenDay[d.date]||0)+1;xs.push(a[1]+'/'+a[2]+(perDay[d.date]>1?'①②③④⑤⑥⑦⑧⑨'[seenDay[d.date]-1]||'':''));ser.forEach(sr=>{if(dt[sr.id])acc[sr.id]+=dt[sr.id][key];sr.values.push(r1(acc[sr.id]));});});
       h+='<section><h3>累計の推移</h3><p class="hint">対局日ごとの'+(key==='pt'?'スコアのみ':'チップ込み')+'の累計（上の並び順の切り替えと連動）。グラフをタップすると、その日の時点の数字が出ます。</p>'
-        +chartBox({title:'累計の推移',x:xs,series:ser,xTitle:i=>i===0?'開始':shortDate(days[i-1].date)+(days[i-1].mode===3?'（三麻）':'')})+'</section>';
+        +chartBox({title:'累計の推移',x:xs,series:ser,xTitle:i=>i===0?'開始':shortDate(days[i-1].date)+(xs[i].match(/[①-⑨]/)?xs[i].slice(-1):'')+(days[i-1].mode===3?'（三麻）':'')})+'</section>';
     }
   }
   const yks=[];
@@ -1017,6 +1038,12 @@ function renderSettings(){
     +'<li>役満祝儀：チップとして扱います（スコアには入りません）。ツモは全員からオール、ロンは放銃者が全員分を責任払い。大四喜・純正九蓮宝燈・国士無双十三面待ち・四暗刻単騎はダブル役満で、複合したら倍率を足した分（2倍・3倍）払います。包が付いた役の分だけ、ロンなら放銃者と包の人で折半、ツモなら包の人が全額払い、ほかの役の分は普通に払います。対局記録では役満ごとに祝儀の行を出し、その日のチップに足します。</li>'
     +'<li><b>まとめで入力</b>：記録が合計しか残っていない半荘をまとめて入れます。スコアと半荘数には入りますが、順位や率の成績からは外れます。</li><li>順位はスコア入力なら入れた順位、素点入力なら点数順です。素点が同じ人は同着で、順位点を分け合って同じスコアになります（1位同着なら1位の分を等分）。トビは何人同時でも、飛んだ人それぞれから飛ばした人へトビの点が移ります。</li>'
     +'<li>チップは枚数で入れると、1枚＝2点（ルールで変更できます）でスコアに換算して足します。成績ではチップ込みとスコアのみの両方を出し、チップのランキングは枚数で出します。</li><li>その日の半荘が四麻は4回・8回・12回…、三麻は6回・12回・18回…と記録されるたびに「席替えです」と表示します。</li></ul></section>'
+    +(()=>{const d=dataLoad();const pctUse=Math.min(100,Math.round(d.reads/(READ_QUOTA/120)*100));
+      return '<section><h2>データ量</h2><div class="panel dl">'
+        +'<p class="dl-head"><span class="dl-lv '+d.lv.k+'">'+d.lv.t+'</span>1日に開ける回数の目安：<b>約'+d.cap.toLocaleString('ja-JP')+'回</b></p>'
+        +'<span class="dl-bar" aria-hidden="true"><i class="'+d.lv.k+'" style="width:'+pctUse+'%"></i><em style="left:'+Math.round(READ_QUOTA/300/(READ_QUOTA/120)*100)+'%"></em></span>'
+        +'<p class="hint">半荘 '+d.nG.toLocaleString('ja-JP')+'件・対局日 '+d.nS+'件・メンバー '+d.nP+'人。サイトを1回開くと約'+d.reads.toLocaleString('ja-JP')+'件を読み込みます。Firebaseの無料枠は1日5万件までで、超えるとその日は記録が表示されなくなります（お金はかかりません）。</p>'
+        +'<p class="hint">目安：開ける回数が300回以上なら安全、120〜300回は注意、120回を切ったら「対局日ごとにまとめて保存する形」への引っ越しどきです。引っ越しても記録の中身はそのまま残ります。</p></div></section>';})()
     +'<section><h2>データ</h2><p class="hint">全記録をテキスト（JSON）で書き出せます。バックアップや、Claudeに渡して記録を作ってもらうときに使います。</p><div class="formfoot" style="justify-content:flex-start"><button class="btn sm" data-act="copy-json">記録データをコピー</button><button class="btn sm" data-act="dl-json">ファイルで保存</button></div><div id="json-box"></div>'
     +(w?'<div class="panel"><h3>記録を取り込む</h3><p class="hint">書き出したデータや、Claudeが作った記録データ（JSON）を貼り付けて取り込みます。同じIDの対局日・メンバーは上書きされ、それ以外の記録はそのまま残ります。</p><textarea class="in" id="imp-text" rows="6" placeholder="{&quot;players&quot;:[…],&quot;sessions&quot;:[…]}"></textarea>'
       +(importDraft?'<p class="msg ok">'+esc(importDraft.summary)+'</p>':'')
