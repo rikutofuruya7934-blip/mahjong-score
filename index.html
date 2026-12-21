@@ -294,6 +294,8 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tdl em{font-style:normal;font-family:inherit;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tdiff{flex:none;width:42px;height:42px;border-radius:9px;background:#2f7be0;color:#fff;border:0;font-size:1.35rem;font-weight:900}
 .tdiff.on{background:#fff;color:#2f7be0}
+.tdiff{touch-action:none;-webkit-touch-callout:none}
+.tsc.diff.up{color:#5aa9ff}.tsc.diff.dn{color:#ff6b6b}
 .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:44px;flex:none}
 .tb{border:0;border-radius:10px;color:#fff;font-weight:900;font-size:1rem;letter-spacing:.06em}
 .tb.agari{background:#3477d0}.tb.riichi{background:#c4463d}.tb.riichi.on{background:#fff;color:#c4463d}
@@ -1737,12 +1739,9 @@ function tDeltaRow(d){
 function tPanel(i){
   const oya=tOya(),sc=T.scores[i];
   const tags='<span class="tw'+(i===oya?' oya':'')+'">'+tWind(i)+'</span>'+(i===T.chicha?'<span class="tchi">起家</span>':'')+(T.riichi[i]?'<span class="trii"><i></i>リーチ</span>':'');
-  let box;
-  if(tDiff===i){
-    box='<div class="tdl">'+[1,2,3].map(k=>(i+k)%4).map(j=>{const x=T.scores[j]-sc;return '<span><em>'+esc(T.names[j])+'</em>'+(x===0?'同点':fP(Math.abs(x))+(x>0?'点上':'点下'))+'</span>';}).join('')+'</div>';
-  }else box='<span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'">'+sc+'</span>';
+  const box='<span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'" id="tsc-'+i+'">'+sc+'</span>';
   return '<div class="tslot s'+i+'"><div class="tp" style="--r:'+T_ROT[i]+'deg"><div class="ttags">'+tags+'</div>'
-    +'<div class="tbox">'+box+'<button class="tdiff'+(tDiff===i?' on':'')+'" data-t="diff" data-i="'+i+'" aria-label="点差を見る">±</button></div>'
+    +'<div class="tbox">'+box+'<button class="tdiff" data-hold="'+i+'" aria-label="押している間、この人との点差を表示">±</button></div>'
     +'<div class="tbtns"><button class="tb agari" data-t="agari" data-i="'+i+'">和了</button><button class="tb riichi'+(T.riichi[i]?' on':'')+'" data-t="riichi" data-i="'+i+'">'+(T.riichi[i]?'リーチ中':'リーチ')+'</button></div></div></div>';
 }
 function tBoard(){
@@ -1958,7 +1957,6 @@ const TA={
     try{localStorage.setItem('mj-table-rules',JSON.stringify(rules));}catch(e){}
     tBegin({names,pids,sid:ses?ses.id:null,rules,start:ses?ses.rule.start:T_START},chicha,ses?totalGames(ses)%seatEvery(ses)+1:1);
   },
-  diff(b){const i=Number(b.dataset.i);tDiff=tDiff===i?null:i;tRender();},
   agari(b){if(T.ended){tSheet={k:'end'};return tRender();}const i=Number(b.dataset.i);tSheet={k:'agari',i,how:null,from:null,wins:[{w:i}],cur:i};tRender();},
   how(b){const s=tSheet;s.how=b.dataset.v;if(s.how==='tsumo'){s.from=null;s.wins=s.wins.filter(x=>x.w===s.i);s.cur=s.i;}
     s.wins.forEach(x=>{if(x.han&&x.fu&&!tFuOk(x.han,x.fu,s.how==='tsumo'))x.fu=null;});tRender();},
@@ -2055,6 +2053,21 @@ function tBegin(o,chicha,seatN){
   T={v:1,names:o.names,pids:o.pids,sid:o.sid||null,start:st,chicha,round:0,honba:0,kyotaku:0,scores:[st,st,st,st],riichi:[false,false,false,false],log:[],hist:[],ended:false,bonus:null,rules:o.rules||T_RULES,yaku:[],recorded:null,seatN:seatN||1};
   tSetupNote='';tSave();tSheet=null;tDiff=null;tRender();
 }
+/* ±ボタン：押している間だけ、全員の欄にその人との点差を出す（画面は作り直さず、数字だけ書き換える） */
+function tShowDiff(base){
+  tDiff=base;
+  for(let i=0;i<4;i++){const el=document.getElementById('tsc-'+i);if(!el)continue;const sc=T.scores[i];
+    if(base==null){el.textContent=sc;el.className='tsc'+(sc<0?' neg':'');}
+    else{const x=sc-T.scores[base];el.textContent=(x<0?'−':'+')+Math.abs(x);el.className='tsc diff '+(x<0?'dn':'up');}}
+  tRoot.querySelectorAll('.tdiff').forEach(b=>b.classList.toggle('on',base!=null&&Number(b.dataset.hold)===base));
+}
+tRoot.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-hold]');if(!b||!T)return;
+  e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}
+  tShowDiff(Number(b.dataset.hold));
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>tRoot.addEventListener(n,()=>{if(tDiff!=null)tShowDiff(null);}));
+tRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault();});
 tRoot.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='t-ses'){tSetupSid=t.value||null;tSetupNote='';tRender();}
