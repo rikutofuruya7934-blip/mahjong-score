@@ -258,6 +258,114 @@ thead th{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;b
 .tmpnote p{margin:0;flex:1 1 240px}
 .seg.wrap{flex-wrap:wrap;border:0;border-radius:0;overflow:visible;gap:6px}
 .seg.wrap .segb,.seg.wrap .segb+.segb{border:1px solid var(--line);border-radius:8px}
+/* ---------- 手積み用の点数表示 ---------- */
+html.tbl-open,html.tbl-open body{overflow:hidden}
+.toast{z-index:400!important}
+#tbl{position:fixed;inset:0;z-index:300;background:#1d3b1f;color:#fff;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  --H:min(150px,36vw);--W:min(380px,calc(100vw - 16px),calc(100dvh - 2*var(--H) - 116px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+#tbl[hidden]{display:none}
+:where(#tbl button){font:inherit;cursor:pointer}
+.tboard{position:absolute;inset:0;display:grid;grid-template-columns:var(--H) 1fr var(--H);
+  grid-template-rows:calc(54px + env(safe-area-inset-top,0px)) var(--H) 1fr var(--H) calc(54px + env(safe-area-inset-bottom,0px))}
+.tbar{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px}
+.tbar.top{grid-row:1;padding-top:env(safe-area-inset-top,0px)}
+.tbar.top .tinfo{transform:rotate(180deg)}
+.tbar.bot{grid-row:5;padding-bottom:env(safe-area-inset-bottom,0px);justify-content:space-between}
+.tinfo{background:rgba(0,0,0,.5);border-radius:999px;padding:7px 16px;font-weight:800;font-size:clamp(.85rem,4vw,1.05rem);white-space:nowrap}
+.tcorner{background:rgba(0,0,0,.4);border:0;color:#e8f0e8;border-radius:10px;padding:9px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.tslot{position:relative;min-width:0;min-height:0}
+.tslot.s0{grid-row:4;grid-column:1/-1}.tslot.s2{grid-row:2;grid-column:1/-1}
+.tslot.s1{grid-row:3;grid-column:3}.tslot.s3{grid-row:3;grid-column:1}
+.tp{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);transform:translate(-50%,-50%) rotate(var(--r));display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.ttags{display:flex;gap:6px;align-items:center;height:26px;flex:none}
+.tw{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;background:#f4f4ef;color:#111;font-weight:900;font-size:.95rem;box-shadow:0 1px 0 #999}
+.tw.oya{background:#2f7be0;color:#fff;box-shadow:0 1px 0 #164a91}
+.tchi{background:#f0a33a;color:#1a1a1a;border-radius:5px;padding:0 7px;font-size:.78rem;font-weight:900;line-height:26px}
+.trii{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:.78rem;font-weight:800}
+.trii i{display:inline-block;width:34px;height:7px;border-radius:2px;background:#fff;position:relative}
+.trii i::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
+.tbox{flex:1;min-height:0;background:#000;border-radius:10px;display:flex;align-items:center;gap:6px;padding:4px 5px 4px 12px}
+.tnm{font-size:.85rem;font-weight:700;color:#d8d8d8;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsc{flex:1;text-align:center;font-family:var(--num);font-weight:700;font-size:clamp(1.7rem,9.5vw,2.5rem);line-height:1;color:#ffd23f;font-variant-numeric:tabular-nums}
+.tsc.neg{color:#ff8a80}
+.tdl{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;font-size:.76rem;line-height:1.25;font-weight:700;min-width:0}
+.tdl small{color:#9aa;font-size:.68rem;font-weight:600}
+.tdl span{display:flex;gap:8px;justify-content:space-between;font-family:var(--num)}
+.tdl em{font-style:normal;font-family:inherit;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdiff{flex:none;width:42px;height:42px;border-radius:9px;background:#2f7be0;color:#fff;border:0;font-size:1.35rem;font-weight:900}
+.tdiff.on{background:#fff;color:#2f7be0}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:44px;flex:none}
+.tb{border:0;border-radius:10px;color:#fff;font-weight:900;font-size:1rem;letter-spacing:.06em}
+.tb.agari{background:#3477d0}.tb.riichi{background:#c4463d}.tb.riichi.on{background:#fff;color:#c4463d}
+.tb:active,.tbtn:active,.tok:active{filter:brightness(1.15)}
+.tcenter{grid-row:3;grid-column:2;place-self:center;width:min(100%,190px);aspect-ratio:1;border-radius:16px;background:#14301a;border:3px solid #0d1f10;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.tc-r{font-size:clamp(1.2rem,6vw,1.8rem);font-weight:900}
+.tc-s{font-size:.78rem;color:#cfe3cf;font-weight:700}
+.tc-m{font-size:.68rem;color:#cfe3cf;margin-top:4px;border:1px solid #4f7a56;border-radius:999px;padding:1px 8px}
+.tstk{position:absolute;background:#fff;border-radius:2px}
+.tstk::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
+.tstk.k0{left:20%;right:20%;bottom:6px;height:6px}.tstk.k2{left:20%;right:20%;top:6px;height:6px}
+.tstk.k1{top:20%;bottom:20%;right:6px;width:6px}.tstk.k3{top:20%;bottom:20%;left:6px;width:6px}
+/* シート（押した人の向きで出す） */
+.tsheet-bg{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.62);overflow:hidden}
+.tsheet{--sw:min(540px,94vw);--sh:calc(100dvh - 40px);padding:10px 12px 12px;width:var(--sw);max-height:var(--sh);overflow:auto;overscroll-behavior:contain;background:#1c1c1e;color:#fff;border-radius:16px;padding:12px 14px 14px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot));box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.tsheet.side{--sw:min(640px,calc(100dvh - 24px));--sh:94vw}
+.tsh{display:flex;align-items:center;gap:8px;min-height:34px}
+.tsh b{font-size:1.05rem;flex:1}
+.tx{width:36px;height:36px;border-radius:50%;border:0;background:#3a3a3c;color:#fff;font-size:1.2rem;line-height:1;flex:none}
+.tchip{background:#2f7be0;color:#fff;border-radius:5px;padding:1px 7px;font-size:.75rem;font-weight:800}
+.trow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.tlbl{font-size:.78rem;color:#a8a8ad;font-weight:700;margin:0 2px}
+.tlbl.sep{margin-left:10px}
+.tbtn{background:#2c2c2e;color:#fff;border:1px solid #3a3a3c;border-radius:10px;padding:7px 12px;min-height:40px;font-weight:800;font-size:.92rem;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.tbtn small{font-size:.7rem;font-weight:600;color:#b9c3d6;margin-top:2px}
+.tbtn[aria-pressed="true"]{background:#3477d0;border-color:#3477d0}
+.tbtn[aria-pressed="true"] small{color:#e6efff}
+.tbtn.ghost{background:none}
+.trow.han .tbtn,.trow.fu .tbtn{min-width:56px;padding:4px 7px;min-height:44px}
+.tsheet.side .trow{gap:5px;margin-top:6px}
+.tsheet.side .trow.han .tbtn,.tsheet.side .trow.fu .tbtn{min-width:0;padding:3px 6px;font-size:.86rem}
+.tfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:stretch}
+.tfoot .tprev{flex:999 1 250px;margin:0}
+.tfoot .tok{flex:1 0 110px;width:auto;margin:0;padding:8px 10px;font-size:.95rem;line-height:1.3}
+.tprev{margin-top:10px;background:#111;border-radius:10px;padding:8px 10px}
+.tprev p{margin:0 0 6px;font-size:.85rem;font-weight:700;color:#e6e6e6}
+.tdrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tdrow span{display:flex;flex-direction:column;align-items:center;min-width:0}
+.tdrow em{font-style:normal;font-size:.72rem;color:#aaa;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdrow b{font-family:var(--num);font-size:.95rem}
+#tbl .up{color:#7cc0ff}#tbl .dn{color:#ff8a80}
+.tok{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;background:#2e9d5b;color:#fff;font-weight:900;font-size:1.02rem;padding:12px}
+.tnote{font-size:.82rem;color:#b8b8bd;margin:8px 0 0;line-height:1.55}
+.tmenu{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tmenu .tbtn{align-items:flex-start;padding:10px 14px;width:100%}
+.tlog{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tlog li{background:#111;border-radius:10px;padding:8px 10px}
+.tlog p{margin:0 0 6px;font-size:.82rem}
+.tedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+.tedit label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:#aaa;font-weight:700}
+.tin{background:#2c2c2e;border:1px solid #48484a;color:#fff;border-radius:8px;padding:9px 10px;font:inherit;font-size:1rem;width:100%;min-width:0;-webkit-user-select:text;user-select:text}
+.tin.num{font-family:var(--num)}
+.tres{list-style:none;margin:8px 0 0;padding:0}
+.tres li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #2c2c2e}
+.tpos{width:26px;height:26px;border-radius:50%;background:#3a3a3c;display:grid;place-items:center;font-weight:900;font-size:.85rem}
+.tres li:first-child .tpos{background:#f0a33a;color:#1a1a1a}
+.tnm2{flex:1;font-weight:700}
+.tres b{font-family:var(--num);font-size:1.25rem;color:#ffd23f}
+.tres b.dn{color:#ff8a80}
+.tbook{margin-top:12px;border-top:1px solid #2c2c2e;padding-top:6px}
+.tdice{display:flex;justify-content:center;gap:18px;font-size:5.5rem;line-height:1;margin-top:6px}
+.tdsum{text-align:center;font-size:1.6rem;font-weight:900;margin:4px 0 0}
+@media (max-width:440px){.tabs{gap:0}.tab{padding:8px 5px;font-size:.82rem;letter-spacing:-.01em}}
+/* 始める前の画面 */
+.tsetup{position:absolute;inset:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.tsetup-in{max-width:520px;margin:0 auto}
+.tmap{display:grid;grid-template-columns:1fr minmax(70px,.8fr) 1fr;grid-template-rows:auto auto auto;gap:8px;margin-top:12px;align-items:center}
+.tmap-c{grid-row:2;grid-column:2;aspect-ratio:1;border-radius:12px;background:#14301a;border:3px solid #0d1f10;display:grid;place-items:center;font-weight:900;color:#cfe3cf}
+.tseat{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:#cfe3cf;font-weight:700}
+.tseat.q2{grid-row:1;grid-column:2/3;min-width:140px;justify-self:center}.tseat.q0{grid-row:3;grid-column:2/3;min-width:140px;justify-self:center}
+.tseat.q3{grid-row:2;grid-column:1}.tseat.q1{grid-row:2;grid-column:3}
+.tsetup .tlbl{margin-top:16px;color:#cfe3cf}
 /* totals */
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .period{color:var(--muted);font-size:.85rem}
@@ -731,7 +839,7 @@ function setMsg(id,text,kind){const el=document.getElementById(id);if(el){el.tex
 
 /* ---------- views ---------- */
 function renderHeader(){
-  const tabs=[['log','対局記録'],['total','成績・ランキング'],['settings','メンバー・設定']];
+  const tabs=[['log','対局記録'],['total','成績・ランキング'],['settings','メンバー・設定'],['table','点数表示']];
   const auth=!CONFIGURED?'':canWrite?'<button class="btn ghost sm" data-act="logout" title="この端末の記録モードを終わる">記録モード ✓</button>':'<button class="btn sm" data-act="login-open">記録する</button>';
   return '<header class="top"><div class="wrap"><div class="brand"><h1>麻雀スコア帳</h1><span class="stick" aria-hidden="true"><i></i></span><span class="auth">'+auth+'</span></div>'
     +'<nav class="tabs" aria-label="表示切り替え">'+tabs.map(t=>'<button class="tab" data-act="tab" data-tab="'+t[0]+'" aria-current="'+(ui.tab===t[0]?'page':'false')+'">'+t[1]+'</button>').join('')+'</nav></div></header>';
@@ -1202,7 +1310,7 @@ function updateChipSum(){
 function resetGameForm(){gKind=kindPref();gSeen=null;dupArmed=false;gEditId=null;gYaku=[];gTobi=[];ykOpen=false;ykHow='tsumo';ykParts=[];ykPid=ykFrom=ykPaoWho=ykAmt=null;}
 function nav(patch){Object.assign(ui,patch);newOpen=false;editOpen=false;confirmKey=null;resetGameForm();persistUi();render();window.scrollTo(0,0);}
 const act={
-  tab(b){nav({tab:b.dataset.tab,sid:null});},
+  tab(b){if(b.dataset.tab==='table')return tOpen();nav({tab:b.dataset.tab,sid:null});},
   open(b){nav({tab:'log',sid:b.dataset.sid});},
   back(){nav({sid:null});},
   'keep-pick'(b){if(b.parentElement.id==='n-keep')keepTouched=true;b.parentElement.querySelectorAll('.segb').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
@@ -1507,6 +1615,328 @@ function showSeat(n){
   document.addEventListener('keydown',onKey);
   const b=ov.querySelector('#seat-ok');if(b)b.focus();
 }
+/* ================= 手積み用の点数表示 =================
+   スマホを卓の真ん中に置いて使う。状態はこの端末だけに保存（localStorage）。
+   点数計算はMリーグルール（25,000点持ち・切り上げ満貫・頭ハネ・途中流局なし・トビなし・
+   本場300点・ノーテン罰符3,000点・南4局の流局で残った供託はトップ）。
+   役満はスコア帳と同じ（数え役満なし、ダブル役満は倍数で、包あり）。 */
+const T_WIND='東南西北',T_ROUND=['東1','東2','東3','東4','南1','南2','南3','南4'];
+const T_SEAT=['手前','右','向かい','左'],T_ROT=[0,-90,180,90];
+const T_START=25000,T_FUS=[20,25,30,40,50,60,70,80,90,100,110];
+const T_LIM=[['満貫',2000],['跳満',3000],['倍満',4000],['三倍満',6000]];
+const T_YK=['役満','W役満','T役満','4倍役満'];
+let T=null,tSheet=null,tDiff=null;
+const tRoot=document.createElement('div');tRoot.id='tbl';tRoot.hidden=true;document.body.appendChild(tRoot);
+function tLoad(){try{T=JSON.parse(localStorage.getItem('mj-table'))||null;}catch(e){T=null;}if(T&&!Array.isArray(T.hist))T.hist=[];}
+function tSave(){try{localStorage.setItem('mj-table',JSON.stringify(T));}catch(e){}}
+const c100=x=>Math.ceil(x/100)*100;
+const tOya=()=>(T.chicha+T.round%4)%4;
+const tWind=i=>T_WIND[(i-tOya()+4)%4];
+const fP=n=>Number(n).toLocaleString('ja-JP');
+const fD=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toLocaleString('ja-JP');
+const tRoundText=()=>T.ended?'半荘終了':T_ROUND[Math.min(T.round,7)]+'局 '+T.honba+'本場 供託'+T.kyotaku+'本';
+function tPush(label){T.hist.push({s:JSON.stringify(Object.assign({},T,{hist:null})),label});if(T.hist.length>80)T.hist.shift();}
+
+/* ---------- 点数計算 ---------- */
+function tBase(h){
+  if(h.yk)return 8000*h.yk;
+  if(h.lim)return T_LIM.find(l=>l[0]===h.lim)[1];
+  const b=h.fu*2**(h.han+2);return b>=1920?2000:b;   // 4翻30符・3翻60符は切り上げ満貫
+}
+function tPayText(base,oya,tsumo){
+  if(!tsumo)return fP(c100(base*(oya?6:4)));
+  return oya?fP(c100(base*2))+'オール':fP(c100(base))+'・'+fP(c100(base*2));
+}
+function tFuOk(han,fu,tsumo){
+  if(fu===20&&!(tsumo&&han>=2))return false;          // 平和ツモのみ
+  if(fu===25&&!(han>=2&&(!tsumo||han>=3)))return false; // 七対子
+  return fu*2**(han+2)<=1920;                          // それより上は満貫
+}
+function tHandLabel(h){
+  if(h.yk)return T_YK[h.yk-1]+(h.pao!=null?'（包：'+T.names[h.pao]+'）':'');
+  if(h.lim)return h.lim;
+  return h.han+'翻'+h.fu+'符'+(tBase(h)===2000?'（満貫）':'');
+}
+function tAgari(w,tsumo,from,h){
+  const d=[0,0,0,0],oya=tOya(),isOya=w===oya,hb=T.honba;
+  const pao=h.yk&&h.pao!=null?h.pao:null;
+  const pm=pao!=null?Math.min(h.pm||h.yk,h.yk):0;
+  const nb=h.yk?8000*(h.yk-pm):tBase(h),pb=8000*pm;
+  const pay=(i,a)=>{d[i]-=a;d[w]+=a;};
+  if(tsumo){
+    if(nb>0)for(let i=0;i<4;i++){if(i!==w)pay(i,isOya||i===oya?c100(nb*2):c100(nb));}
+    if(pb>0)pay(pao,c100(pb*(isOya?6:4)));
+    if(pao!=null)pay(pao,300*hb);else for(let i=0;i<4;i++){if(i!==w)pay(i,100*hb);}
+  }else{
+    if(nb>0)pay(from,c100(nb*(isOya?6:4)));
+    if(pb>0){const full=c100(pb*(isOya?6:4));if(pao===from)pay(from,full);else{pay(from,full/2);pay(pao,full/2);}}
+    pay(from,300*hb);
+  }
+  d[w]+=T.kyotaku*1000;
+  return d;
+}
+function tRyukyoku(ten){
+  const d=[0,0,0,0],n=ten.filter(Boolean).length;
+  if(n>0&&n<4)for(let i=0;i<4;i++)d[i]=ten[i]?3000/n:-3000/(4-n);
+  return d;
+}
+/* 局を進める。終わったら供託をトップに */
+function tAdvance(renchan){
+  T.riichi=[false,false,false,false];
+  if(renchan)T.honba++;else{T.round++;}
+  if(T.round>=8)tFinish();
+}
+function tFinish(){
+  T.ended=true;T.bonus=null;
+  if(T.kyotaku>0){
+    const max=Math.max(...T.scores);
+    const tops=[0,1,2,3].filter(i=>T.scores[i]===max).sort((a,b)=>((a-T.chicha+4)%4)-((b-T.chicha+4)%4));
+    const all=T.kyotaku*1000,each=Math.floor(all/tops.length/100)*100;let rest=all-each*tops.length;
+    tops.forEach(i=>{T.scores[i]+=each;});T.scores[tops[0]]+=rest;
+    T.bonus={to:tops,pt:all};T.kyotaku=0;
+  }
+}
+function tDeltaRow(d){
+  return '<div class="tdrow">'+[0,1,2,3].map(i=>'<span><em>'+esc(T.names[i])+'</em><b class="'+(d[i]>0?'up':d[i]<0?'dn':'')+'">'+fD(d[i])+'</b></span>').join('')+'</div>';
+}
+
+/* ---------- 画面 ---------- */
+function tPanel(i){
+  const oya=tOya(),sc=T.scores[i];
+  const tags='<span class="tw'+(i===oya?' oya':'')+'">'+tWind(i)+'</span>'+(i===T.chicha?'<span class="tchi">起家</span>':'')+(T.riichi[i]?'<span class="trii"><i></i>リーチ</span>':'');
+  let box;
+  if(tDiff===i){
+    box='<div class="tdl">'+[1,2,3].map(k=>(i+k)%4).map(j=>{const x=T.scores[j]-sc;return '<span><em>'+esc(T.names[j])+'</em>'+(x===0?'同点':fP(Math.abs(x))+(x>0?'点上':'点下'))+'</span>';}).join('')+'</div>';
+  }else box='<span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'">'+sc+'</span>';
+  return '<div class="tslot s'+i+'"><div class="tp" style="--r:'+T_ROT[i]+'deg"><div class="ttags">'+tags+'</div>'
+    +'<div class="tbox">'+box+'<button class="tdiff'+(tDiff===i?' on':'')+'" data-t="diff" data-i="'+i+'" aria-label="点差を見る">±</button></div>'
+    +'<div class="tbtns"><button class="tb agari" data-t="agari" data-i="'+i+'">和了</button><button class="tb riichi'+(T.riichi[i]?' on':'')+'" data-t="riichi" data-i="'+i+'">'+(T.riichi[i]?'リーチ中':'リーチ')+'</button></div></div></div>';
+}
+function tBoard(){
+  const info='<span class="tinfo">'+tRoundText()+'</span>';
+  return '<div class="tboard">'
+    +'<div class="tbar top">'+info+'</div>'
+    +[0,1,2,3].map(tPanel).join('')
+    +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
+      +[0,1,2,3].map(i=>T.riichi[i]?'<i class="tstk k'+i+'"></i>':'').join('')
+      +'<span class="tc-r">'+(T.ended?'終了':T_ROUND[Math.min(T.round,7)])+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span><span class="tc-m">メニュー</span></button>'
+    +'<div class="tbar bot"><button class="tcorner" data-t="exit">← 戻る</button>'+info+'<button class="tcorner" data-t="dice">サイコロ</button></div>'
+    +'</div>';
+}
+function tSetup(){
+  let names=[];try{names=JSON.parse(localStorage.getItem('mj-table-names'))||[];}catch(e){}
+  const chi=Number(store.get('mj-table-chi'))||0;
+  const opts=data.players.map(p=>'<option value="'+esc(p.name)+'">').join('');
+  const inp=i=>'<label class="tseat q'+i+'"><span>'+T_SEAT[i]+(i===0?'（スマホの手前）':'')+'</span><input class="tin" id="t-n'+i+'" list="t-names" maxlength="12" autocomplete="off" value="'+esc(names[i]||'')+'" placeholder="名前"></label>';
+  return '<div class="tsetup"><div class="tsetup-in">'
+    +'<div class="tsh"><b>点数表示（手積み用）</b><button class="tbtn" data-t="exit">閉じる</button></div>'
+    +'<p class="tnote">スマホを卓の真ん中に置いて使います。4人それぞれの向きに、点数とボタンが出ます。記録はこの端末だけに残ります。</p>'
+    +'<datalist id="t-names">'+opts+'</datalist>'
+    +'<div class="tmap">'+[2,3,1,0].map(inp).join('')+'<span class="tmap-c">卓</span></div>'
+    +'<p class="tlbl">起家</p><div class="trow" id="t-chi">'+T_SEAT.map((s,i)=>'<button class="tbtn" data-t="chi" data-v="'+i+'" aria-pressed="'+(i===chi)+'">'+s+'</button>').join('')+'<button class="tbtn ghost" data-t="chi-rand">ランダム</button></div>'
+    +'<p class="tnote">点数計算はMリーグルール（25,000点持ち・切り上げ満貫・ダブロンなし（頭ハネ）・途中流局なし・トビなし・南4局まで）。南4局の流局で残ったリーチ棒はトップが取ります。役満はスコア帳と同じで、数え役満なし、ダブル役満と包あり。</p>'
+    +'<button class="tok" data-t="start">始める</button></div></div>';
+}
+function tSheetBox(seat,inner){
+  return '<div class="tsheet-bg" data-t="bg"><div class="tsheet'+(seat%2?' side':'')+'" style="--rot:'+T_ROT[seat]+'deg">'+inner+'</div></div>';
+}
+const tHead=(title,extra)=>'<div class="tsh"><b>'+title+'</b>'+(extra||'')+'<button class="tx" data-t="close" aria-label="閉じる">×</button></div>';
+const tB=(t,label,on,attrs)=>'<button class="tbtn" data-t="'+t+'"'+(attrs||'')+(on!==undefined?' aria-pressed="'+!!on+'"':'')+'>'+label+'</button>';
+function tAgariSheet(s){
+  const i=s.i,isOya=i===tOya(),tsumo=s.how==='tsumo';
+  let h=tHead(esc(T.names[i])+'の和了',isOya?'<span class="tchip">親</span>':'');
+  h+='<div class="trow">'+tB('how','ツモ',s.how==='tsumo',' data-v="tsumo"')+tB('how','ロン',s.how==='ron',' data-v="ron"');
+  if(s.how==='ron')h+='<span class="tlbl sep">誰から</span>'+[1,2,3].map(k=>(i+k)%4).map(j=>tB('from',esc(T.names[j]),s.from===j,' data-v="'+j+'"')).join('');
+  h+='</div>';
+  if(s.how){
+    h+='<div class="trow han">'+[1,2,3,4].map(n=>tB('han',n+'翻',s.han===n,' data-v="'+n+'"')).join('')
+      +T_LIM.map(l=>tB('lim','<b>'+l[0]+'</b><small>'+tPayText(l[1],isOya,tsumo)+'</small>',s.lim===l[0],' data-v="'+l[0]+'"')).join('')
+      +tB('yk','<b>役満</b><small>'+tPayText(8000,isOya,tsumo)+'</small>',!!s.yk,' data-v="1"')+'</div>';
+    if(s.han){
+      h+='<div class="trow fu">'+T_FUS.filter(f=>tFuOk(s.han,f,tsumo)).map(f=>tB('fu','<b>'+f+'符</b><small>'+tPayText(tBase({han:s.han,fu:f}),isOya,tsumo)+'</small>',s.fu===f,' data-v="'+f+'"')).join('')+'</div>';
+    }
+    if(s.yk){
+      h+='<div class="trow"><span class="tlbl">倍数</span>'+T_YK.map((l,k)=>tB('ykm',l,s.yk===k+1,' data-v="'+(k+1)+'"')).join('')+'</div>';
+      h+='<div class="trow"><span class="tlbl">包</span>'+tB('pao','なし',s.pao==null,' data-v=""')+[1,2,3].map(k=>(i+k)%4).map(j=>tB('pao',esc(T.names[j]),s.pao===j,' data-v="'+j+'"')).join('')+'</div>';
+      if(s.pao!=null&&s.yk>1)h+='<div class="trow"><span class="tlbl">包の分</span>'+Array.from({length:s.yk},(_,k)=>tB('pm','役満'+(k+1)+'つ分',(s.pm||s.yk)===k+1,' data-v="'+(k+1)+'"')).join('')+'</div>';
+    }
+  }
+  const hand=tHandOf(s);
+  if(hand&&(tsumo||s.from!=null)){
+    const d=tAgari(i,tsumo,s.from,hand);
+    const extra=[T.honba?T.honba+'本場':'',T.kyotaku?'供託'+T.kyotaku+'本':''].filter(Boolean).join('・');
+    h+='<div class="tfoot"><div class="tprev"><p>'+tHandLabel(hand)+(hand.yk&&hand.pao!=null?'':'　'+(tsumo?'ツモ ':'ロン ')+tPayText(tBase(hand),isOya,tsumo))+(extra?'　＋'+extra:'')+'</p>'+tDeltaRow(d)+'</div>'
+      +'<button class="tok" data-t="agari-ok">この点数で移動する</button></div>';
+  }
+  return tSheetBox(i,h);
+}
+function tHandOf(s){
+  if(s.yk)return {yk:s.yk,pao:s.pao==null?null:s.pao,pm:s.pm||s.yk};
+  if(s.lim)return {lim:s.lim};
+  if(s.han&&s.fu)return {han:s.han,fu:s.fu};
+  return null;
+}
+function tRyuSheet(s){
+  const d=tRyukyoku(s.ten),oya=tOya();
+  return tSheetBox(0,tHead('流局')
+    +'<p class="tnote">テンパイの人を選んでください（リーチの人は最初から選んであります）。</p>'
+    +'<div class="trow">'+[0,1,2,3].map(i=>tB('ten',esc(T.names[i])+(i===oya?'（親）':''),s.ten[i],' data-v="'+i+'"')).join('')+'</div>'
+    +'<div class="tprev"><p>'+(s.ten[oya]?'親テンパイで連荘':'親ノーテンで親流れ')+'・'+(T.honba+1)+'本場へ'+(T.kyotaku?'・供託'+T.kyotaku+'本は次へ持ち越し':'')+(T.round>=7&&!s.ten[oya]?'（ここで半荘終了）':'')+'</p>'+tDeltaRow(d)+'</div>'
+    +'<button class="tok" data-t="ryu-ok">流局にする</button>');
+}
+function tMenuSheet(){
+  const last=T.hist.length?T.hist[T.hist.length-1].label:'';
+  return tSheetBox(0,tHead(tRoundText())
+    +(T.ended?'':'<button class="tok" data-t="ryu">流局</button>')
+    +'<div class="tmenu">'
+    +(last?tB('undo','1つ前に戻す<small>'+esc(last)+'を取り消す</small>'):'')
+    +tB('log','これまでの局')
+    +tB('edit','点数・局を直す')
+    +(T.ended?tB('end','結果を見る'):tB('finish','ここで半荘を終わる'))
+    +tB('new','新しい半荘を始める')
+    +'</div>');
+}
+function tLogSheet(){
+  const rows=T.log.slice().reverse();
+  return tSheetBox(0,tHead('これまでの局')
+    +(rows.length?'<ul class="tlog">'+rows.map(r=>'<li><p><b>'+esc(r.r)+'</b>　'+esc(r.t)+'</p>'+tDeltaRow(r.d)+'</li>').join('')+'</ul>':'<p class="tnote">まだ局の記録はありません。</p>'));
+}
+function tEditSheet(){
+  return tSheetBox(0,tHead('点数・局を直す')
+    +'<p class="tnote">チョンボの支払いや、移動の間違いを直すときに使います。</p>'
+    +'<div class="tedit">'+[0,1,2,3].map(i=>'<label><span>'+esc(T.names[i])+'</span><input class="tin num" id="te-'+i+'" inputmode="numeric" value="'+T.scores[i]+'"></label>').join('')
+    +'<label><span>局</span><select class="tin" id="te-r">'+T_ROUND.map((r,k)=>'<option value="'+k+'"'+(k===Math.min(T.round,7)?' selected':'')+'>'+r+'局</option>').join('')+'</select></label>'
+    +'<label><span>本場</span><input class="tin num" id="te-h" inputmode="numeric" value="'+T.honba+'"></label>'
+    +'<label><span>供託（本）</span><input class="tin num" id="te-k" inputmode="numeric" value="'+T.kyotaku+'"></label></div>'
+    +'<p class="msg" id="te-msg"></p><button class="tok" data-t="edit-ok">保存</button>');
+}
+function tEndSheet(){
+  const ord=[0,1,2,3].sort((a,b)=>T.scores[b]-T.scores[a]||((a-T.chicha+4)%4)-((b-T.chicha+4)%4));
+  let h=tHead('半荘終了')+'<ol class="tres">'+ord.map((i,k)=>'<li><span class="tpos">'+(k+1)+'</span><span class="tnm2">'+esc(T.names[i])+'</span><b class="'+(T.scores[i]<0?'dn':'')+'">'+fP(T.scores[i])+'</b></li>').join('')+'</ol>';
+  if(T.bonus)h+='<p class="tnote">残っていた供託'+fP(T.bonus.pt)+'点は、トップの'+T.bonus.to.map(i=>esc(T.names[i])).join('・')+'に足してあります。</p>';
+  if(T.log.some(r=>/役満/.test(r.t)))h+='<p class="tnote">役満がありました。スコア帳に記録するときは、役満（祝儀）も忘れずに足してください。</p>';
+  h+='<div class="tbook"><p class="tlbl">スコア帳に記録</p>';
+  if(!T.pids||T.pids.some(p=>!p))h+='<p class="tnote">スコア帳のメンバー名で始めた半荘だけ、そのまま記録できます。</p>';
+  else if(canWrite!==true)h+='<p class="tnote">記録するには、スコア帳の右上「記録する」から合言葉を入れてください。</p>';
+  else{
+    const ss=data.sessions.filter(s=>s.mode===4&&T.pids.every(p=>s.members.includes(p))).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,3);
+    h+=ss.length?'<div class="tmenu">'+ss.map(s=>tB('book',fmtDate(s.date)+'の対局日に入れる<small>素点入力に点数が入った状態で開きます</small>',undefined,' data-sid="'+s.id+'"')).join('')+'</div>'
+      :'<p class="tnote">この4人が入った四麻の対局日がまだありません。対局記録で対局日を作ってから、もう一度ここを開いてください（メニューの「結果を見る」）。</p>';
+  }
+  h+='</div><div class="tmenu">'+(T.hist.length?tB('undo','1つ前に戻す<small>'+esc(T.hist[T.hist.length-1].label)+'を取り消す</small>'):'')+tB('new','新しい半荘を始める')+'</div>';
+  return tSheetBox(0,h);
+}
+function tDiceSheet(s){
+  const F='⚀⚁⚂⚃⚄⚅';
+  return tSheetBox(0,tHead('サイコロ')+'<div class="tdice"><span>'+F[s.a-1]+'</span><span>'+F[s.b-1]+'</span></div><p class="tdsum">'+(s.a+s.b)+'</p><button class="tok" data-t="dice">もう一度ふる</button>');
+}
+function tConfirmSheet(seat,title,text,okAct,okLabel){return tSheetBox(seat,tHead(title)+'<p class="tnote">'+text+'</p><button class="tok" data-t="'+okAct+'">'+okLabel+'</button>');}
+function tRender(){
+  if(!T||!T.names){tRoot.innerHTML=tSetup();return;}
+  let sh='';
+  if(tSheet){const s=tSheet;
+    sh=s.k==='agari'?tAgariSheet(s):s.k==='ryu'?tRyuSheet(s):s.k==='menu'?tMenuSheet():s.k==='log'?tLogSheet():s.k==='edit'?tEditSheet():s.k==='end'?tEndSheet():s.k==='dice'?tDiceSheet(s)
+      :s.k==='rcancel'?tConfirmSheet(s.i,esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
+      :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
+      :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
+  tRoot.innerHTML=tBoard()+sh;
+}
+
+/* ---------- 操作 ---------- */
+const TA={
+  exit(){tClose();},
+  bg(b,e){if(e.target===b){tSheet=null;tRender();}},
+  close(){tSheet=null;tRender();},
+  chi(b){document.querySelectorAll('#t-chi [data-t="chi"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));},
+  'chi-rand'(){const v=Math.floor(Math.random()*4);document.querySelectorAll('#t-chi [data-t="chi"]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.v)===v)));toast('起家は'+T_SEAT[v]+'の人です');},
+  start(){
+    const names=[0,1,2,3].map(i=>($('#t-n'+i).value||'').trim()||T_SEAT[i]);
+    if(new Set(names).size<4)return toast('名前が重なっています');
+    const cb=document.querySelector('#t-chi [aria-pressed="true"]');const chicha=cb?Number(cb.dataset.v):0;
+    try{localStorage.setItem('mj-table-names',JSON.stringify(names));}catch(e){}store.set('mj-table-chi',chicha);
+    const pids=names.map(n=>{const p=data.players.find(x=>x.name===n);return p?p.id:null;});
+    T={v:1,names,pids,chicha,round:0,honba:0,kyotaku:0,scores:[T_START,T_START,T_START,T_START],riichi:[false,false,false,false],log:[],hist:[],ended:false,bonus:null};
+    tSave();tSheet=null;tDiff=null;tRender();
+  },
+  diff(b){const i=Number(b.dataset.i);tDiff=tDiff===i?null:i;tRender();},
+  agari(b){if(T.ended){tSheet={k:'end'};return tRender();}tSheet={k:'agari',i:Number(b.dataset.i),how:null,from:null,han:null,fu:null,lim:null,yk:null,pao:null,pm:null};tRender();},
+  how(b){const s=tSheet;s.how=b.dataset.v;if(s.how==='tsumo')s.from=null;if(s.han&&s.fu&&!tFuOk(s.han,s.fu,s.how==='tsumo'))s.fu=null;tRender();},
+  from(b){tSheet.from=Number(b.dataset.v);tRender();},
+  han(b){const s=tSheet;s.han=Number(b.dataset.v);s.lim=null;s.yk=null;if(s.fu&&!tFuOk(s.han,s.fu,s.how==='tsumo'))s.fu=null;if(!s.fu){const ok=T_FUS.filter(f=>tFuOk(s.han,f,s.how==='tsumo'));if(ok.length===1)s.fu=ok[0];}tRender();},
+  fu(b){tSheet.fu=Number(b.dataset.v);tRender();},
+  lim(b){const s=tSheet;s.lim=b.dataset.v;s.han=s.fu=null;s.yk=null;tRender();},
+  yk(){const s=tSheet;s.yk=s.yk||1;s.han=s.fu=s.lim=null;tRender();},
+  ykm(b){tSheet.yk=Number(b.dataset.v);tSheet.pm=null;tRender();},
+  pao(b){tSheet.pao=b.dataset.v===''?null:Number(b.dataset.v);tSheet.pm=null;tRender();},
+  pm(b){tSheet.pm=Number(b.dataset.v);tRender();},
+  'agari-ok'(){
+    const s=tSheet,hand=tHandOf(s),tsumo=s.how==='tsumo';if(!hand)return;
+    const d=tAgari(s.i,tsumo,s.from,hand),oya=tOya();
+    const txt=T.names[s.i]+(tsumo?' ツモ ':' ロン（'+T.names[s.from]+'から） ')+tHandLabel(hand);
+    tPush(T_ROUND[T.round]+'局の'+T.names[s.i]+'の和了');
+    T.log.push({r:T_ROUND[T.round]+'局 '+T.honba+'本場',t:txt,d});
+    for(let i=0;i<4;i++)T.scores[i]+=d[i];
+    T.kyotaku=0;
+    if(s.i===oya)tAdvance(true);else{T.honba=0;tAdvance(false);}
+    tSave();tDiff=null;tSheet=T.ended?{k:'end'}:null;tRender();
+  },
+  riichi(b){
+    if(T.ended){tSheet={k:'end'};return tRender();}
+    const i=Number(b.dataset.i);
+    if(T.riichi[i]){tSheet={k:'rcancel',i};return tRender();}
+    tPush(T.names[i]+'のリーチ');T.scores[i]-=1000;T.kyotaku++;T.riichi[i]=true;tSave();tRender();
+  },
+  'rcancel-ok'(){const i=tSheet.i;tPush(T.names[i]+'のリーチ取り消し');T.scores[i]+=1000;T.kyotaku=Math.max(0,T.kyotaku-1);T.riichi[i]=false;tSave();tSheet=null;tRender();},
+  menu(){tSheet={k:'menu'};tRender();},
+  ryu(){tSheet={k:'ryu',ten:T.riichi.slice()};tRender();},
+  ten(b){const i=Number(b.dataset.v);tSheet.ten[i]=!tSheet.ten[i];tRender();},
+  'ryu-ok'(){
+    const ten=tSheet.ten,d=tRyukyoku(ten),oya=tOya();
+    tPush(T_ROUND[T.round]+'局の流局');
+    T.log.push({r:T_ROUND[T.round]+'局 '+T.honba+'本場',t:'流局（テンパイ：'+([0,1,2,3].filter(i=>ten[i]).map(i=>T.names[i]).join('・')||'なし')+'）',d});
+    for(let i=0;i<4;i++)T.scores[i]+=d[i];
+    T.honba++;T.riichi=[false,false,false,false];
+    if(!ten[oya]){T.round++;if(T.round>=8)tFinish();}
+    tSave();tDiff=null;tSheet=T.ended?{k:'end'}:null;tRender();
+  },
+  undo(){if(!T.hist.length)return;const e=T.hist.pop(),h=T.hist;T=JSON.parse(e.s);T.hist=h;tSave();tSheet=null;tDiff=null;tRender();toast(e.label+'を取り消しました');},
+  log(){tSheet={k:'log'};tRender();},
+  edit(){tSheet={k:'edit'};tRender();},
+  'edit-ok'(){
+    const sc=[0,1,2,3].map(i=>Number(String($('#te-'+i).value).replace(/[^\d-]/g,'')));
+    const h=Number($('#te-h').value),k=Number($('#te-k').value),r=Number($('#te-r').value);
+    if(sc.some(x=>!Number.isInteger(x))||!(h>=0)||!(k>=0))return setMsg('te-msg','数字で入れてください','err');
+    if(sc.some(x=>x%100))return setMsg('te-msg','点数は100点単位で入れてください','err');
+    tPush('点数・局の手直し');T.scores=sc;T.honba=h;T.kyotaku=k;T.round=r;T.ended=false;T.bonus=null;
+    tSave();tSheet=null;tRender();
+    const sum=sc.reduce((a,b)=>a+b,0)+k*1000;if(sum!==T_START*4)toast('合計が'+fP(sum)+'点です（100,000点になっていません）');
+  },
+  finish(){tSheet={k:'finish'};tRender();},
+  'finish-ok'(){tPush('半荘の終了');tFinish();tSave();tSheet={k:'end'};tRender();},
+  end(){tSheet={k:'end'};tRender();},
+  new(){tSheet={k:'new'};tRender();},
+  'new-ok'(){T=null;tSave();tSheet=null;tDiff=null;tRender();},
+  dice(){tSheet={k:'dice',a:1+Math.floor(Math.random()*6),b:1+Math.floor(Math.random()*6)};tRender();},
+  book(b){
+    const sid=b.dataset.sid,sc=T.scores.slice(),pids=T.pids.slice();
+    tClose();nav({tab:'log',sid});gKind='raw';render();
+    pids.forEach((p,i)=>{const el=document.getElementById('g-'+p);if(el)el.value=String(sc[i]/100);});
+    const first=document.getElementById('g-'+pids[0]);markStart(first);updateGameSum();
+    const f=document.getElementById('addgame');if(f)f.scrollIntoView({block:'start'});
+    toast('点数を入れました。確かめてから「半荘記録を確定」を押してください');
+  }
+};
+tRoot.addEventListener('click',e=>{
+  const b=e.target.closest('[data-t]');if(!b||!tRoot.contains(b))return;
+  if(b.dataset.t==='bg'&&e.target!==b)return;
+  const f=TA[b.dataset.t];if(f)f(b,e);
+});
+let tWl=null;
+async function tWake(on){try{if(on&&!tWl&&'wakeLock' in navigator){tWl=await navigator.wakeLock.request('screen');tWl.addEventListener('release',()=>{tWl=null;});}else if(!on&&tWl){await tWl.release();tWl=null;}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!tRoot.hidden&&document.visibilityState==='visible')tWake(true);});
+function tOpen(){tLoad();tRoot.hidden=false;document.documentElement.classList.add('tbl-open');store.set('mj-tbl',1);tSheet=T&&T.ended?{k:'end'}:null;tDiff=null;tRender();tWake(true);}
+function tClose(){tRoot.hidden=true;tRoot.innerHTML='';document.documentElement.classList.remove('tbl-open');store.del('mj-tbl');tWake(false);}
+if(store.get('mj-tbl'))tOpen();
 </script>
 </body>
 </html>
