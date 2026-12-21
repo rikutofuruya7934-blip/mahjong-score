@@ -280,7 +280,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .ttags{display:flex;gap:6px;align-items:center;height:22px;flex:none}
 .tw{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;background:#f4f4ef;color:#111;font-weight:900;font-size:.95rem;box-shadow:0 1px 0 #999}
 .tw.oya{background:#2f7be0;color:#fff;box-shadow:0 1px 0 #164a91}
-.tchi{background:#f0a33a;color:#1a1a1a;border-radius:5px;padding:0 7px;font-size:.78rem;font-weight:900;line-height:22px}
+.tchi{background:none;color:#e8f0e8;box-shadow:inset 0 0 0 1.5px #e8f0e8;border-radius:5px;padding:0 7px;font-size:.78rem;font-weight:900;line-height:22px}
 .trii{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:.78rem;font-weight:800}
 .trii i{display:inline-block;width:34px;height:7px;border-radius:2px;background:#fff;position:relative}
 .trii i::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
@@ -295,13 +295,15 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tdl small{color:#9aa;font-size:.68rem;font-weight:600}
 .tdl span{display:flex;gap:8px;justify-content:space-between;font-family:var(--num)}
 .tdl em{font-style:normal;font-family:inherit;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tdiff{flex:none;width:42px;height:42px;border-radius:9px;background:#2f7be0;color:#fff;border:0;font-size:1.35rem;font-weight:900}
-.tdiff.on{background:#fff;color:#2f7be0}
+.tdiff{flex:none;width:42px;height:42px;border-radius:9px;background:#1d3b1f;color:#fff;border:1.5px solid rgba(255,255,255,.35);font-size:1.35rem;font-weight:900}
+.tdiff.on{background:#fff;color:#1d3b1f}
 .tdiff{touch-action:none;-webkit-touch-callout:none}
 .tsc.diff.up{color:#5aa9ff}.tsc.diff.dn{color:#ff6b6b}
 .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:44px;flex:none}
-.tb{border:0;border-radius:10px;color:#fff;font-weight:900;font-size:1rem;letter-spacing:.06em}
-.tb.agari{background:#3477d0}.tb.riichi{background:#c4463d}.tb.riichi.on{background:#fff;color:#c4463d}
+.tb{border:1.5px solid rgba(255,255,255,.35);border-radius:10px;color:#fff;background:#1d3b1f;font-weight:900;font-size:1rem;letter-spacing:.06em}
+.tb.riichi.on{background:#fff;color:#111;border-color:#fff}
+.tp.ri .tbox{box-shadow:inset 0 0 0 3px #fff}
+.tp.ri .tnm{background:#fff;color:#111;border-radius:5px;padding:2px 6px}
 .tb:active,.tbtn:active,.tok:active{filter:brightness(1.15)}
 .tcenter{grid-row:3;grid-column:2;place-self:center;width:min(100%,190px);aspect-ratio:1;border-radius:16px;background:#14301a;border:3px solid #0d1f10;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px}
 .tc-r{font-size:clamp(1.2rem,6vw,1.8rem);font-weight:900}
@@ -1743,7 +1745,7 @@ function tPanel(i){
   const oya=tOya(),sc=T.scores[i];
   const tags=(i===oya?'<span class="toya">親</span>':'')+(i===T.chicha?'<span class="tchi">起家</span>':'')+(T.riichi[i]?'<span class="trii"><i></i>リーチ</span>':'');
   const box='<span class="twb'+(i===oya?' oya':'')+'">'+tWind(i)+'</span><span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'" id="tsc-'+i+'">'+sc+'</span>';
-  return '<div class="tslot s'+i+'"><div class="tp" style="--r:'+T_ROT[i]+'deg"><div class="ttags">'+tags+'</div>'
+  return '<div class="tslot s'+i+'"><div class="tp'+(T.riichi[i]?' ri':'')+'" style="--r:'+T_ROT[i]+'deg"><div class="ttags">'+tags+'</div>'
     +'<div class="tbox">'+box+'<button class="tdiff" data-hold="'+i+'" aria-label="押している間、この人との点差を表示">±</button></div>'
     +'<div class="tbtns"><button class="tb agari" data-t="agari" data-i="'+i+'">和了</button><button class="tb riichi'+(T.riichi[i]?' on':'')+'" data-t="riichi" data-i="'+i+'">'+(T.riichi[i]?'リーチ中':'リーチ')+'</button></div></div></div>';
 }
@@ -1992,7 +1994,7 @@ const TA={
   riichi(b){
     if(T.ended){tSheet={k:'end'};return tRender();}
     const i=Number(b.dataset.i);
-    if(T.riichi[i]){tSheet={k:'rcancel',i};return tRender();}
+    if(T.riichi[i]){tPush(T.names[i]+'のリーチ取り消し');T.scores[i]+=1000;T.kyotaku=Math.max(0,T.kyotaku-1);T.riichi[i]=false;tSave();return tRender();}
     if(tRules().tobi&&T.scores[i]<1000)return toast('トビありなので、1,000点未満ではリーチできません');
     tPush(T.names[i]+'のリーチ');T.scores[i]-=1000;T.kyotaku++;T.riichi[i]=true;tSave();tRender();
   },
