@@ -1771,10 +1771,10 @@ function tBase(h){
   if(h.lim)return T_LIM.find(l=>l[0]===h.lim)[1];
   const b=h.fu*2**(h.han+2);return b>=1920?2000:b;   // 4翻30符・3翻60符は切り上げ満貫
 }
-/* 三麻の点数（芝棒なし＝1000点単位、芝棒あり＝500点単位で切り上げ）。
+/* 三麻の点数（芝棒なし＝1000点単位、芝棒（100点棒）あり＝100点単位で切り上げ）。
    ツモ損なし：子のツモは「ロンの点数」を子と親で分ける（子＝基本点を切り上げ、親＝残り）。満貫以上は表の値。
    親のツモはロンの点数の半分ずつ（切り上げ）。ツモ損あり：四麻のツモから北家の分を払わないだけ */
-const tU3=()=>tRules().shiba?500:1000;
+const tU3=()=>tRules().shiba?100:1000;
 const cU=x=>{const u=tU3();return Math.ceil(x/u-1e-9)*u;};
 function tPay3(base,isOya,tsumo){
   const R=cU(base*(isOya?6:4));
@@ -1950,9 +1950,9 @@ function tSetup(){
     +list.map(x=>'<option value="'+x.id+'"'+(ses&&ses.id===x.id?' selected':'')+'>'+shortDate(x.date)+'　'+(x.mode===3?'三麻':'四麻')+'　'+esc(x.members.map(pName).join('・'))+'</option>').join('')+'</select>';
   const goal=mode===3?'40,000':'30,000';
   const r3=mode===3?'<p class="tlbl">ツモ損</p><div class="trow" id="t-tsumoson">'+tB('rule','なし',!r.tsumoson,' data-v="0"')+tB('rule','あり',r.tsumoson,' data-v="1"')+'</div>'
-      +'<p class="tlbl">芝棒（500点棒）</p><div class="trow" id="t-shiba">'+tB('rule','なし（1000点単位に切り上げ）',!r.shiba,' data-v="0"')+tB('rule','あり（500点単位）',r.shiba,' data-v="1"')+'</div>'
-      +'<p class="tlbl">本場</p><div class="trow" id="t-hb3">'+tB('rule','1本場1000点（ツモは500点ずつ）',r.hb3!==1000,' data-v="500"')+tB('rule','1本場2000点（ツモは1000点ずつ）',r.hb3===1000,' data-v="1000"')+'</div>'
-      +'<p class="tnote">三麻は、ロンもツモも1000点単位（芝棒ありなら500点単位）に切り上げ。ツモ損なしの子のツモは、ロンの点数を子と親で分けます。ノーテン罰符は場に2000点です。</p>':'';
+      +'<p class="tlbl">芝棒（100点棒）</p><div class="trow" id="t-shiba">'+tB('rule','なし（1000点単位に切り上げ）',!r.shiba,' data-v="0"')+tB('rule','あり（100点単位）',r.shiba,' data-v="1"')+'</div>'
+      +'<p class="tlbl">本場（1本場あたり）</p><div class="trow"><select class="tin" id="t-hb3s">'+Array.from({length:10},(_,k)=>(k+1)*200).map(v=>'<option value="'+v/2+'"'+(v/2===(r.hb3||500)?' selected':'')+'>'+fP(v)+'点（ツモは'+fP(v/2)+'点ずつ）</option>').join('')+'</select></div>'
+      +'<p class="tnote">三麻は、ロンもツモも1000点単位（芝棒ありなら100点単位）に切り上げ。ツモ損なしの子のツモは、ロンの点数を子と親で分けます。ノーテン罰符は場に2000点です。</p>':'';
   const rules='<p class="tlbl">西入</p><div class="trow" id="t-west">'+tB('rule','あり（南'+mode+'局で誰も'+goal+'点に届いていなければ）',r.west,' data-v="1"')+tB('rule','なし',!r.west,' data-v="0"')+'</div>'
     +'<p class="tlbl">トビ</p><div class="trow" id="t-tobi">'+tB('rule','あり（0点未満で終了）',r.tobi,' data-v="1"')+tB('rule','なし',!r.tobi,' data-v="0"')+'</div>'+r3
     +'<p class="tnote">点数計算はMリーグルールがベースです（切り上げ満貫・途中流局なし・南'+mode+'局まで、西入あり）。ダブロン・トリロンあり（積み棒は全員に。リーチ棒はリーチした和了者に戻り、残りは放銃者に近い人が取る）。数え役満あり、ダブル役満と包あり。南'+mode+'局の流局やトビで終わったときに残っていた供託はトップが取ります。</p>';
@@ -2185,7 +2185,7 @@ function tReadRules(){
   const v=id=>{const b=document.querySelector('#'+id+' [aria-pressed="true"]');return b?b.dataset.v:null;};
   const o=Object.assign({},r);
   if(v('t-tobi')!=null)o.tobi=v('t-tobi')==='1';if(v('t-west')!=null)o.west=v('t-west')==='1';
-  if(v('t-tsumoson')!=null)o.tsumoson=v('t-tsumoson')==='1';if(v('t-shiba')!=null)o.shiba=v('t-shiba')==='1';if(v('t-hb3')!=null)o.hb3=Number(v('t-hb3'));
+  if(v('t-tsumoson')!=null)o.tsumoson=v('t-tsumoson')==='1';if(v('t-shiba')!=null)o.shiba=v('t-shiba')==='1';const hs=document.getElementById('t-hb3s');if(hs)o.hb3=Number(hs.value);
   return o;
 }
 function tKeepDraft(){
