@@ -351,7 +351,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 /* シート（押した人の向きで出す） */
 .tsheet-bg{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.62);overflow:hidden}
 .tsheet{--sw:min(540px,94vw);--sh:calc(100dvh - 40px);padding:10px 12px 12px;width:var(--sw);max-height:var(--sh);overflow:auto;overscroll-behavior:contain;background:#1c1c1e;color:#fff;border-radius:16px;padding:12px 14px 14px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot));box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.tsheet.side{--sw:min(640px,calc(100dvh - 24px));--sh:94vw}
+.tsheet.side{--sw:min(640px,calc(100dvh - 24px));--sh:97vw}
 .tsh{display:flex;align-items:center;gap:8px;min-height:34px}
 .tsh b{font-size:1.05rem;flex:1}
 .tx{width:36px;height:36px;border-radius:50%;border:0;background:#3a3a3c;color:#fff;font-size:1.2rem;line-height:1;flex:none}
@@ -373,6 +373,16 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tlbl small{font-weight:600;font-size:.68rem}
 .trow.han .tbtn,.trow.fu .tbtn{min-width:56px;padding:4px 7px;min-height:44px}
 .tsheet.side .trow{gap:5px;margin-top:5px}
+.trow.fu{background:#10213a;border:1.5px solid #3477d0;border-radius:12px;padding:6px;margin-top:6px;position:relative}
+.trow.fu::before{content:"";position:absolute;top:-8px;left:var(--fx,40px);width:12px;height:12px;background:#10213a;border-left:1.5px solid #3477d0;border-top:1.5px solid #3477d0;transform:rotate(45deg)}
+.trow.fu .tbtn{background:#1b3358;border-color:#2b4c7e}
+.trow.fu .tbtn[aria-pressed="true"]{background:#3477d0;border-color:#9cc4ff}
+.tfu-l{font-size:.72rem;font-weight:800;color:#9cc4ff;line-height:1.2;text-align:center;padding:0 4px}
+.trow.lim{margin-top:12px;padding-top:10px;border-top:1px dashed #48484a}
+.tsheet.side .trow.fu{padding:4px;gap:4px}
+.tsheet.side .trow.fu .tbtn,.tsheet.side .trow.lim .tbtn{min-height:38px;padding:2px 6px}
+.tsheet.side .trow.lim{margin-top:6px;padding-top:5px}
+.tsheet.side .trow.lim{margin-top:7px;padding-top:6px}
 .tsheet.side{padding:7px 12px 8px}
 .tsheet.side .tfoot{margin-top:7px}
 .tsheet.side .ttop{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}
@@ -1857,9 +1867,9 @@ function tAgariSheet(s){
     h+='<div class="trow han">'+lead+[1,2,3,4].map(n=>tB('han',n+'翻',c.han===n,' data-v="'+n+'"')).join('')
       +'</div>';
     if(c.han){
-      h+='<div class="trow fu">'+T_FUS.filter(f=>tFuOk(c.han,f,tsumo)).map(f=>tB('fu','<b>'+f+'符</b><small>'+tPayText(tBase({han:c.han,fu:f}),isOya,tsumo)+'</small>',c.fu===f,' data-v="'+f+'"')).join('')+'</div>';
+      h+='<div class="trow fu"><span class="tfu-l">'+c.han+'翻の<br>符</span>'+T_FUS.filter(f=>tFuOk(c.han,f,tsumo)).map(f=>tB('fu','<b>'+f+'符</b><small>'+tPayText(tBase({han:c.han,fu:f}),isOya,tsumo)+'</small>',c.fu===f,' data-v="'+f+'"')).join('')+'</div>';
     }
-    h+='<div class="trow han">'+T_LIM.map(l=>tB('lim','<b>'+(l[0]==='数え役満'?'数え役満':l[0])+'</b><small>'+tPayText(l[1],isOya,tsumo)+'</small>',c.lim===l[0],' data-v="'+l[0]+'"')).join('')
+    h+='<div class="trow han lim">'+T_LIM.map(l=>tB('lim','<b>'+(l[0]==='数え役満'?'数え役満':l[0])+'</b><small>'+tPayText(l[1],isOya,tsumo)+'</small>',c.lim===l[0],' data-v="'+l[0]+'"')).join('')
       +tB('yk','<b>役満</b><small>'+tPayText(8000,isOya,tsumo)+'</small>',!!c.yks,' data-v="1"')+'</div>';
     if(c.yks){
       const opt=v=>'<option value="">役を選ぶ</option>'+YAKU.map(n=>'<option'+(n===v?' selected':'')+'>'+n+'</option>').join('');
@@ -1986,6 +1996,8 @@ function tRender(){
       :s.k==='switch'?tConfirmSheet(0,'途中の半荘があります','今の半荘をやめて、この対局日のメンバーで始め直しますか？（今の点数は消えます）','switch-ok','やめて始め直す')
       :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
   tRoot.innerHTML=tBoard()+sh+(tFx?tFxHtml(tFx):'');
+  const fu=tRoot.querySelector('.trow.fu'),hb=tRoot.querySelector('[data-t="han"][aria-pressed="true"]');
+  if(fu&&hb)fu.style.setProperty('--fx',Math.max(8,hb.offsetLeft-fu.offsetLeft+hb.offsetWidth/2-7)+'px');
 }
 
 /* ---------- 操作 ---------- */
