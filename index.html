@@ -1861,6 +1861,7 @@ function tMenuSheet(){
     +(T.ended?'':'<button class="tok" data-t="ryu">流局</button>')
     +'<div class="tmenu">'
     +(last?tB('undo','1つ前に戻す<small>'+esc(last)+'を取り消す</small>'):'')
+    +tB('snd','リーチの声：'+(tSndOn()?'あり':'なし')+'<small>押すと切り替わります</small>')
     +tB('log','これまでの局')
     +tB('edit','点数・局を直す')
     +(T.ended?tB('end','結果を見る'):tB('finish','ここで半荘を終わる'))
@@ -1996,7 +1997,7 @@ const TA={
     const i=Number(b.dataset.i);
     if(T.riichi[i]){tPush(T.names[i]+'のリーチ取り消し');T.scores[i]+=1000;T.kyotaku=Math.max(0,T.kyotaku-1);T.riichi[i]=false;tSave();return tRender();}
     if(tRules().tobi&&T.scores[i]<1000)return toast('トビありなので、1,000点未満ではリーチできません');
-    tPush(T.names[i]+'のリーチ');T.scores[i]-=1000;T.kyotaku++;T.riichi[i]=true;tSave();tRender();
+    tPush(T.names[i]+'のリーチ');T.scores[i]-=1000;T.kyotaku++;T.riichi[i]=true;tSave();tRender();tRiichiSound();
   },
   'rcancel-ok'(){const i=tSheet.i;tPush(T.names[i]+'のリーチ取り消し');T.scores[i]+=1000;T.kyotaku=Math.max(0,T.kyotaku-1);T.riichi[i]=false;tSave();tSheet=null;tRender();},
   menu(){tSheet={k:'menu'};tRender();},
@@ -2014,6 +2015,7 @@ const TA={
   },
   undo(){if(!T.hist.length)return;const e=T.hist.pop(),h=T.hist,rec=T.recorded;T=JSON.parse(e.s);T.hist=h;T.recorded=rec;tSave();tSheet=null;tDiff=null;tRender();toast(e.label+'を取り消しました');},
   log(){tSheet={k:'log'};tRender();},
+  snd(){store.set('mj-table-snd',tSndOn()?'0':'1');tRender();if(tSndOn())tRiichiSound();},
   edit(){tSheet={k:'edit'};tRender();},
   'edit-ok'(){
     const sc=[0,1,2,3].map(i=>Number(String($('#te-'+i).value).replace(/[^\d-]/g,'')));
@@ -2073,6 +2075,32 @@ tRoot.addEventListener('pointerdown',e=>{
 });
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>tRoot.addEventListener(n,()=>{if(tDiff!=null)tShowDiff(null);}));
 tRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault();});
+/* リーチの音：棒を置く「カチッ」という音＋読み上げ音声（声の種類・高さ・速さ・セリフをランダムに） */
+const tSndOn=()=>store.get('mj-table-snd')!=='0';
+const T_RIICHI_LINES=['リーチ','リーチ！','リーチ！！','りーち','リーチや！','リーチいくで','リーチです','はい、リーチ'];
+let tAC=null;
+function tRiichiSound(){
+  if(!tSndOn())return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){tAC=tAC||new AC();const ac=tAC;if(ac.state==='suspended')ac.resume();
+      const n=Math.floor(ac.sampleRate*0.07),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+      for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/n,4);
+      const src=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
+      src.buffer=buf;bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=1.5;g.gain.value=0.9;
+      src.connect(bp);bp.connect(g);g.connect(ac.destination);src.start();}
+  }catch(e){}
+  try{
+    const ss=window.speechSynthesis;if(!ss)return;
+    ss.cancel();
+    const pick=a=>a[Math.floor(Math.random()*a.length)];
+    const u=new SpeechSynthesisUtterance(pick(T_RIICHI_LINES));
+    u.lang='ja-JP';const vs=ss.getVoices().filter(v=>/^ja/i.test(v.lang));if(vs.length)u.voice=pick(vs);
+    u.pitch=0.6+Math.random()*1.0;u.rate=0.95+Math.random()*0.45;u.volume=1;
+    setTimeout(()=>ss.speak(u),120);
+  }catch(e){}
+}
+try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices());}}catch(e){}
 tRoot.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='t-ses'){tSetupSid=t.value||null;tSetupNote='';tRender();}
