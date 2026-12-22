@@ -450,6 +450,39 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tdice{display:flex;justify-content:center;gap:18px;font-size:5.5rem;line-height:1;margin-top:6px}
 .tdsum{text-align:center;font-size:1.6rem;font-weight:900;margin:4px 0 0}
 @media (max-width:440px){.tabs{gap:0}.tab{padding:8px 5px;font-size:.82rem;letter-spacing:-.01em}}
+
+/* 正方形の画面 */
+#tbl.sq{--S:min(100vw,100vh);--H:calc(var(--S)*0.28);--W:calc(var(--S) - var(--H))}
+#tbl.sq .tboard{display:block;width:var(--S);height:var(--S);right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+#tbl.sq .tboard.shake{animation:none}
+#tbl.sq .tbar{display:none}
+#tbl.sq .tslot{position:absolute}
+#tbl.sq .tslot.s0{left:0;top:var(--W);width:var(--W);height:var(--H)}
+#tbl.sq .tslot.s1{left:var(--W);top:var(--H);width:var(--H);height:var(--W)}
+#tbl.sq .tslot.s2{left:var(--H);top:0;width:var(--W);height:var(--H)}
+#tbl.sq .tslot.s3{left:0;top:0;width:var(--H);height:var(--W)}
+#tbl.sq .tp{gap:3px;padding:3px 2px}
+#tbl.sq .ttags{height:calc(var(--H)*0.17)}
+#tbl.sq .toya,#tbl.sq .tchi{line-height:calc(var(--H)*0.17);font-size:calc(var(--H)*0.11)}
+#tbl.sq .trii{font-size:calc(var(--H)*0.11)}
+#tbl.sq .tbox{padding:2px 4px;gap:5px;border-radius:7px}
+#tbl.sq .twb{font-size:calc(var(--H)*0.3);border-radius:5px}
+#tbl.sq .tnm{font-size:calc(var(--H)*0.11);max-width:24%}
+#tbl.sq .tsc{font-size:calc(var(--H)*0.34)}
+#tbl.sq .tdiff{width:calc(var(--H)*0.3);height:calc(var(--H)*0.3);font-size:calc(var(--H)*0.18);border-radius:6px}
+#tbl.sq .tbtns{height:calc(var(--H)*0.3);gap:4px}
+#tbl.sq .tb{font-size:calc(var(--H)*0.14);border-radius:7px}
+#tbl.sq .tcenter{position:absolute;left:var(--H);top:var(--H);width:calc(var(--S) - 2*var(--H));height:calc(var(--S) - 2*var(--H));aspect-ratio:auto;border-radius:10px;gap:0}
+#tbl.sq .tc-r{font-size:calc(var(--S)*0.075)}
+#tbl.sq .tc-s{font-size:calc(var(--S)*0.034)}
+#tbl.sq .tc-m{font-size:calc(var(--S)*0.03);margin-top:2px}
+.tc-k{display:none}#tbl.sq .tc-k{display:block}
+#tbl.sq .tempty-seat .tp{font-size:calc(var(--H)*0.16)}
+#tbl.sq .tsheet{--sw:calc((var(--S) - 12px)/0.8);--sh:calc((var(--S) - 12px)/0.8);padding:8px 10px;zoom:.8}
+#tbl.sq .tsheet.side{--sw:calc((var(--S) - 12px)/0.8);--sh:calc((var(--S) - 12px)/0.8)}
+#tbl.sq .tfx-in{width:calc(var(--S)*0.9)}
+#tbl.sq .tfx-call{font-size:calc(var(--S)*0.2)}#tbl.sq .tfx-call.long{font-size:calc(var(--S)*0.14)}
+#tbl.sq .tfx-hand{font-size:calc(var(--S)*0.1)}
 /* 始める前の画面 */
 .tsetup{position:absolute;inset:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px))}
 .tsetup-in{max-width:520px;margin:0 auto}
@@ -1907,7 +1940,7 @@ function tBoard(){
     +[0,1,2,3].filter(x=>!tIdx().some(i=>tSlot(i)===x)).map(x=>'<div class="tslot s'+x+' tempty-seat"><div class="tp" style="--r:'+T_ROT[x]+'deg"><span>空席</span></div></div>').join('')
     +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
       +tIdx().map(i=>T.riichi[i]?'<i class="tstk k'+tSlot(i)+'"></i>':'').join('')
-      +'<span class="tc-r">'+(T.ended?'終了':tRoundName(Math.min(T.round,tWestEnd()-1)))+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/'+tSeatMax()+'</span><span class="tc-m">'+(T.ended?'結果・記録':'メニュー')+'</span></button>'
+      +'<span class="tc-r">'+(T.ended?'終了':tRoundName(Math.min(T.round,tWestEnd()-1)))+'</span><span class="tc-s">'+(T.ended?'':T.honba+'本場')+'</span>'+(T.ended?'':'<span class="tc-s tc-k">供託'+T.kyotaku+'本</span>')+(tSes()?'<span class="tc-s">半荘'+(T.recorded?T.recorded.no:totalGames(tSes())+1)+'</span>':'')+'<span class="tc-s">この席'+tSeatN()+'/'+tSeatMax()+'</span><span class="tc-m">'+(T.ended?'結果・記録':'メニュー')+'</span></button>'
     +'<div class="tbar bot">'+(GUEST_ONLY?'<button class="tcorner" data-t="sheet">スコアシート</button>':'<button class="tcorner" data-t="exit">← 戻る</button>')+info+'<button class="tcorner" data-t="dice">サイコロ</button></div>'
     +'</div>';
 }
@@ -2054,6 +2087,7 @@ function tMenuSheet(){
     +tB('snd','効果音・声：'+(tSndOn()?'あり':'なし')+'<small>リーチと和了のときに鳴ります。押すと切り替わります</small>')
     +(T.guest?tB('sheet','スコアシートを見る<small>これまでの半荘のスコアと合計</small>'):'')
     +tB('log','これまでの局')
+    +'<div class="tsub">'+tB('dice','サイコロ')+(GUEST_ONLY?'':tB('exit','点数表示を閉じる'))+'</div>'
     +tB('edit','点数・局を直す')
     +(T.ended?tB('end','結果を見る'):tB('finish','ここで半荘を終わる'))
     +tB('new','新しい半荘を始める')
@@ -2196,7 +2230,11 @@ function tKeepDraft(){
   const tb=document.querySelector('#t-tobi [aria-pressed="true"]'),wb=document.querySelector('#t-west [aria-pressed="true"]');
   if(tb&&wb){try{localStorage.setItem('mj-table-rules',JSON.stringify(tReadRules()));}catch(e){}}
 }
+/* ほぼ正方形の画面（専用の小型ディスプレイなど）では、4人の欄を卓の4辺に風車の形で並べる */
+function tSquare(){const w=innerWidth,h=innerHeight,r=w/h;tRoot.classList.toggle('sq',r>0.8&&r<1.25);}
+addEventListener('resize',()=>{if(!tRoot.hidden)tSquare();});
 function tRender(){
+  tSquare();
   if(!T||!T.names){tKeepDraft();const k=tSheet&&tSheet.k;
     tRoot.innerHTML=tSetup()+(k==='sheet'?tSheetView():k==='grule'?tRuleSheet():k==='gs-pop'?tConfirmSheet(0,'最後の半荘を消す','半荘'+(GS?GS.games.length:0)+'の記録をスコアシートから消しますか？','gs-pop-ok','消す'):k==='gs-new'?tConfirmSheet(0,'スコアシートを終わる','スコアシートの記録を全部消して、最初の画面に戻ります。','gs-new-ok','全部消して終わる'):'');
     return;}
