@@ -1963,7 +1963,8 @@ function tSetup(){
     let seat=null;try{seat=JSON.parse(localStorage.getItem('mj-table-seat-'+ses.id));}catch(e){}
     if(!Array.isArray(seat)||seat.length!==mode||seat.some(p=>!ses.members.includes(p)))seat=ses.members.slice(0,mode);
     seats=seatSel(ses.members,seat,pName);
-    head='<p class="tses"><b>'+fmtDate(ses.date)+'</b>の対局日（'+(mode===3?'三麻':'四麻')+'）・次は半荘'+(totalGames(ses)+1)+'</p>';
+    head='<p class="tses"><b>'+fmtDate(ses.date)+'</b>の対局日（'+(mode===3?'三麻':'四麻')+'）・次は半荘'+(totalGames(ses)+1)+'</p>'
+      +'<div class="trow">'+tB('reset','スコア帳とつながずに使う<small>名前を入れて始める</small>')+'</div>';
   }else if(GS){
     let seat=Array.isArray(GS.seat)&&GS.seat.length===mode?GS.seat:GS.members.slice();
     seats=seatSel(GS.members,seat,tPN);
@@ -2093,6 +2094,7 @@ function tMenuSheet(){
     +tB('edit','点数・局を直す')
     +(T.ended?tB('end','結果を見る'):tB('finish','ここで半荘を終わる'))
     +tB('new','新しい半荘を始める')
+    +tB('reset','点数表示をリセット<small>名前の入力からやり直します（新しい人と打つとき）</small>')
     +'</div>');
 }
 function tLogSheet(){
@@ -2137,7 +2139,7 @@ function tEndSheet(){
       const ss=data.sessions.filter(x=>x.mode===4&&T.pids.every(p=>x.members.includes(p))).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,3);
       book=ss.map(x=>tB('book',shortDate(x.date)+'の対局日に記録する<small>素点入力に点数が入った状態で開きます</small>',undefined,' data-sid="'+x.id+'"')).join('');
     }
-    h+='<div class="tmenu">'+book+tB('next','次の半荘へ<small>'+(book?'記録せずに進みます・':'')+nx+'</small>')+undo+tB('new','最初の画面に戻る<small>メンバーや席を選び直します</small>')+'</div>';
+    h+='<div class="tmenu">'+book+tB('next','次の半荘へ<small>'+(book?'記録せずに進みます・':'')+nx+'</small>')+undo+tB('new','最初の画面に戻る<small>メンバーや席を選び直します</small>')+tB('reset','点数表示をリセット<small>名前の入力からやり直します（新しい人と打つとき）</small>')+'</div>';
     if(!book)h+='<p class="tnote">スコア帳の対局日とつないで始めると、ここからそのまま記録できます。</p>';
   }
   h+='</div><div class="tsub">'+(T.guest?tB('sheet','スコアシート'):'')+tB('log','これまでの局')+tB('edit','点数・局を直す')+'</div>';
@@ -2215,6 +2217,14 @@ function tDiceSheet(s){
   const F='⚀⚁⚂⚃⚄⚅';
   return tSheetBox(0,tHead('サイコロ')+'<div class="tdice"><span>'+F[s.a-1]+'</span><span>'+F[s.b-1]+'</span></div><p class="tdsum">'+(s.a+s.b)+'</p><button class="tok" data-t="dice">もう一度ふる</button>');
 }
+function tResetSheet(){
+  const lost=[];
+  if(T&&T.names&&(T.hist.length||T.ended))lost.push('今の半荘の点数');
+  const sid=T&&T.names?T.sid:tSetupSid;const ses=sid&&sid!=='guest'?data.sessions.find(x=>x.id===sid):null;
+  if(ses)lost.push(fmtDate(ses.date)+'の対局日とのつながり（スコア帳に記録済みの半荘はそのまま残ります）');
+  if(GS)lost.push('その場限りのスコアシート'+(GS.games.length?'（半荘'+GS.games.length+'回分の記録）':''));
+  return tConfirmSheet(0,'点数表示をリセット','名前の入力から始める最初の状態に戻します。'+(lost.length?'<br>消えるもの：'+lost.map(esc).join('、'):''),'reset-ok','リセットする');
+}
 function tConfirmSheet(seat,title,text,okAct,okLabel){return tSheetBox(seat,tHead(title)+'<p class="tnote">'+text+'</p><button class="tok" data-t="'+okAct+'">'+okLabel+'</button>');}
 function tReadRules(){
   let r=T_RULES;try{r=Object.assign({},T_RULES,JSON.parse(localStorage.getItem('mj-table-rules'))||{});}catch(e){}
@@ -2238,12 +2248,13 @@ addEventListener('resize',()=>{if(!tRoot.hidden)tSquare();});
 function tRender(){
   tSquare();
   if(!T||!T.names){tKeepDraft();const k=tSheet&&tSheet.k;
-    tRoot.innerHTML=tSetup()+(k==='sheet'?tSheetView():k==='grule'?tRuleSheet():k==='gs-pop'?tConfirmSheet(0,'最後の半荘を消す','半荘'+(GS?GS.games.length:0)+'の記録をスコアシートから消しますか？','gs-pop-ok','消す'):k==='gs-new'?tConfirmSheet(0,'スコアシートを終わる','スコアシートの記録を全部消して、最初の画面に戻ります。','gs-new-ok','全部消して終わる'):'');
+    tRoot.innerHTML=tSetup()+(k==='reset'?tResetSheet():k==='sheet'?tSheetView():k==='grule'?tRuleSheet():k==='gs-pop'?tConfirmSheet(0,'最後の半荘を消す','半荘'+(GS?GS.games.length:0)+'の記録をスコアシートから消しますか？','gs-pop-ok','消す'):k==='gs-new'?tConfirmSheet(0,'スコアシートを終わる','スコアシートの記録を全部消して、最初の画面に戻ります。','gs-new-ok','全部消して終わる'):'');
     return;}
   let sh='';
   if(tSheet){const s=tSheet;
     sh=s.k==='agari'?tAgariSheet(s):s.k==='ryu'?tRyuSheet(s):s.k==='menu'?tMenuSheet():s.k==='log'?tLogSheet():s.k==='edit'?tEditSheet():s.k==='end'?tEndSheet():s.k==='dice'?tDiceSheet(s)
       :s.k==='rcancel'?tConfirmSheet(tSlot(s.i),esc(T.names[s.i])+'のリーチ','リーチを取り消して、1,000点を戻しますか？','rcancel-ok','取り消す')
+      :s.k==='reset'?tResetSheet()
       :s.k==='new'?tConfirmSheet(0,'新しい半荘','今の半荘の点数を消して、最初の画面に戻ります。','new-ok','新しい半荘にする')
       :s.k==='sheet'?tSheetView()
       :s.k==='grule'?tRuleSheet()
@@ -2383,6 +2394,8 @@ const TA={
   'gs-pop'(){tSheet={k:'gs-pop'};tRender();},
   'gs-pop-ok'(){GS.games.pop();gsSave();if(T&&T.recorded&&!GS.games.some(g=>g.id===T.recorded.id))T.recorded=null;toast('最後の半荘を消しました');tSheet={k:'sheet'};if(T)tSave();tRender();},
   'gs-new'(){tSheet={k:'gs-new'};tRender();},
+  reset(){tSheet={k:'reset'};tRender();},
+  'reset-ok'(){GS=null;gsSave();T=null;tSave();tSetupSid='guest';tSetupNote='';try{localStorage.removeItem('mj-table-names');}catch(e){}tSheet=null;tDiff=null;tRender();},
   'gs-new-ok'(){GS=null;gsSave();if(T&&T.guest){T=null;tSave();}tSetupSid='guest';tSetupNote='';tSheet=null;tDiff=null;tRender();},
   grule(){tSheet={k:'grule'};tRender();},
   uma(b){const v=b.dataset.v.split(',');['gr-u2','gr-u3','gr-u4'].forEach((id,k)=>{const e=document.getElementById(id);if(e&&v[k]!=null)e.value=v[k];});},
