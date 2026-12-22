@@ -492,6 +492,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tseat.q2{grid-row:1;grid-column:2/3;min-width:140px;justify-self:center}.tseat.q0{grid-row:3;grid-column:2/3;min-width:140px;justify-self:center}
 .tseat.q3{grid-row:2;grid-column:1}.tseat.q1{grid-row:2;grid-column:3}
 .tsetup .tlbl{margin-top:16px;color:#cfe3cf}
+.tcredit{margin:22px 0 0;text-align:center;font-size:12px;color:#9fbf9f}
 .tblrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
 .tblrow .hint{margin:0}
 /* totals */
@@ -1999,6 +2000,7 @@ function tSetup(){
     +(tSetupNote?'<div class="tseatnote">'+esc(tSetupNote)+'</div>':'<p class="tnote">スマホを卓の真ん中に置いて使います。それぞれの向きに、点数とボタンが出ます。</p>')
     +head+seatsBlock+'<button class="tok" data-t="start">始める</button>'
     +'<details class="tmore"'+(guest&&!GS&&!GUEST_ONLY?' open':'')+'><summary>その他の設定（'+(GUEST_ONLY?'':'つなぐ対局日・')+'西入・トビ・ルール）</summary>'+pick+rules+share+'</details>'
+    +'<p class="tcredit">音声：VOICEVOX:ずんだもん</p>'
     +'</div></div>';
 }
 function tSheetBox(seat,inner){
@@ -2084,7 +2086,7 @@ function tMenuSheet(){
     +(T.ended?'':'<button class="tok" data-t="ryu">流局</button>')
     +'<div class="tmenu">'
     +(last?tB('undo','1つ前に戻す<small>'+esc(last)+'を取り消す</small>'):'')
-    +tB('snd','効果音・声：'+(tSndOn()?'あり':'なし')+'<small>リーチと和了のときに鳴ります。押すと切り替わります</small>')
+    +tB('snd','効果音・声：'+(tSndOn()?'あり':'なし')+'<small>リーチと和了のときに鳴ります。押すと切り替わります（声：VOICEVOX:ずんだもん）</small>')
     +(T.guest?tB('sheet','スコアシートを見る<small>これまでの半荘のスコアと合計</small>'):'')
     +tB('log','これまでの局')
     +'<div class="tsub">'+tB('dice','サイコロ')+(GUEST_ONLY?'':tB('exit','点数表示を閉じる'))+'</div>'
@@ -2438,23 +2440,28 @@ tRoot.addEventListener('pointerdown',e=>{
 tRoot.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault();});
 /* リーチの音：棒を置く「カチッ」という音＋読み上げ音声（声の種類・高さ・速さ・セリフをランダムに） */
 const tSndOn=()=>store.get('mj-table-snd')!=='0';
-const T_RIICHI_LINES=['リーチ','リーチ！','リーチ！！','りーち','リーチや！','リーチいくで','リーチです','はい、リーチ'];
 let tAC=null;
 function tAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;tAC=tAC||new AC();if(tAC.state==='suspended')tAC.resume();return tAC;}catch(e){return null;}}
-/* 読み上げ用の読み（漢字のままだと「ちょうみつる」などと読まれるため、カタカナに直してから読ませる） */
-const T_YOMI={'国士無双十三面待ち':'コクシムソウ ジュウサンメンマチ','純正九蓮宝燈':'ジュンセイ チューレンポウトウ','四暗刻単騎':'スーアンコウ タンキ',
-  '数え役満':'カゾエヤクマン','三倍満':'サンバイマン','国士無双':'コクシムソウ','九蓮宝燈':'チューレンポウトウ','四暗刻':'スーアンコウ','大三元':'ダイサンゲン',
-  '字一色':'ツーイーソー','小四喜':'ショウスーシー','大四喜':'ダイスーシー','緑一色':'リューイーソー','清老頭':'チンロウトウ','四槓子':'スーカンツ',
-  '天和':'テンホー','地和':'チーホー','満貫':'マンガン','跳満':'ハネマン','倍満':'バイマン','役満':'ヤクマン','・':'、'};
-const T_YOMI_KEYS=Object.keys(T_YOMI).sort((a,b)=>b.length-a.length);
-const tYomi=t=>T_YOMI_KEYS.reduce((x,k)=>x.split(k).join(T_YOMI[k]),t);
-function tSay(text,o){
-  text=tYomi(text);
-  try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();
-    const pick=a=>a[Math.floor(Math.random()*a.length)];
-    const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';const vs=ss.getVoices().filter(v=>/^ja/i.test(v.lang));if(vs.length)u.voice=pick(vs);
-    u.pitch=(o&&o.pitch)||0.8+Math.random()*0.6;u.rate=(o&&o.rate)||1.05+Math.random()*0.25;u.volume=1;
-    setTimeout(()=>ss.speak(u),(o&&o.delay)||0);}catch(e){}
+/* ---------- ずんだもんの声（VOICEVOXで作った音声ファイルを鳴らす。voice/ フォルダ） ---------- */
+const T_VOX={riichi:['r1','r2','r3','r4','r5','r6','r7','r8'],ron:['ron1','ron2'],tsumo:['tsumo1','tsumo2'],dabu:['dabu'],tori:['tori'],
+  hand:{'満貫':'h_mangan','跳満':'h_haneman','倍満':'h_baiman','三倍満':'h_sanbaiman','数え役満':'h_kazoe','役満':'h_yakuman'},
+  yaku:{'国士無双':'y00','四暗刻':'y01','大三元':'y02','字一色':'y03','小四喜':'y04','大四喜':'y05','緑一色':'y06','清老頭':'y07','九蓮宝燈':'y08','四槓子':'y09','天和':'y10','地和':'y11','四暗刻単騎':'y12','国士無双十三面待ち':'y13','純正九蓮宝燈':'y14'}};
+const tVoxBuf={};let tVoxLoading=false,tVoxSrc=[];
+function tVoxLoad(){
+  if(tVoxLoading)return;const ac=tAudio();if(!ac)return;tVoxLoading=true;
+  const names=[...T_VOX.riichi,...T_VOX.ron,...T_VOX.tsumo,...T_VOX.dabu,...T_VOX.tori,...Object.values(T_VOX.hand),...Object.values(T_VOX.yaku)];
+  names.forEach(n=>fetch('voice/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
+    .then(a=>new Promise((ok,ng)=>{const p=ac.decodeAudioData(a,ok,ng);if(p&&p.catch)p.catch(ng);}))
+    .then(b=>{tVoxBuf[n]=b;}).catch(()=>{}));
+}
+/* names を順番につなげて鳴らす。鳴らせたら true */
+function tVoxPlay(names,delay){
+  const ac=tAudio();if(!ac)return false;
+  const bs=names.map(n=>tVoxBuf[n]).filter(Boolean);if(!bs.length)return false;
+  tVoxSrc.forEach(x=>{try{x.stop();}catch(e){}});tVoxSrc=[];
+  let t=ac.currentTime+(delay||0)/1000;
+  bs.forEach(b=>{const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=1;src.connect(g);g.connect(ac.destination);src.start(t);tVoxSrc.push(src);t+=b.duration+0.04;});
+  return true;
 }
 /* ---------- 和了の演出（ドドン！） ---------- */
 let tFx=null,tFxTimer=null,tFxOld=null;
@@ -2501,8 +2508,12 @@ function tFxSound(f){
     if(f.lv>=3){drum(t+0.34,190,1.0);crash(t+0.34,1.2,0.35);}
     if(f.lv>=4){[523,659,784,1047,1319].forEach((fr,k)=>note(t+0.55+k*0.09,fr,0.9,0.18,'sawtooth'));[1047,1319,1568].forEach(fr=>note(t+1.05,fr,1.6,0.12,'triangle'));crash(t+1.05,1.8,0.3);}
   }
-  const l=f.lines[0];
-  tSay(f.call+'！'+(f.lv>=2?l.hand+'！':''),{delay:f.lv>=4?1500:450,pitch:f.lv>=3?1.3:1.0,rate:1.1});
+  const l=f.lines[0],pick=a=>a[Math.floor(Math.random()*a.length)];
+  const callV=pick(f.call==='トリロン'?T_VOX.tori:f.call==='ダブロン'?T_VOX.dabu:f.call==='ツモ'?T_VOX.tsumo:T_VOX.ron);
+  let handV=[];
+  if(l.yk){const nm=l.hand.split('・').map(x=>T_VOX.yaku[x]).filter(Boolean);handV=[...nm,T_VOX.hand['役満']];}
+  else if(f.lv>=2&&T_VOX.hand[l.hand])handV=[T_VOX.hand[l.hand]];
+  tVoxPlay([callV,...handV],f.lv>=4?1500:450);
 }
 function tPlayFx(f,old){
   clearTimeout(tFxTimer);tFx=f;tFxOld=old;tRender();tFxSound(f);
@@ -2533,17 +2544,8 @@ function tRiichiSound(){
       src.buffer=buf;bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=1.5;g.gain.value=0.9;
       src.connect(bp);bp.connect(g);g.connect(ac.destination);src.start();}
   }catch(e){}
-  try{
-    const ss=window.speechSynthesis;if(!ss)return;
-    ss.cancel();
-    const pick=a=>a[Math.floor(Math.random()*a.length)];
-    const u=new SpeechSynthesisUtterance(pick(T_RIICHI_LINES));
-    u.lang='ja-JP';const vs=ss.getVoices().filter(v=>/^ja/i.test(v.lang));if(vs.length)u.voice=pick(vs);
-    u.pitch=0.6+Math.random()*1.0;u.rate=0.95+Math.random()*0.45;u.volume=1;
-    setTimeout(()=>ss.speak(u),120);
-  }catch(e){}
+  tVoxPlay([T_VOX.riichi[Math.floor(Math.random()*T_VOX.riichi.length)]],120);
 }
-try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices());}}catch(e){}
 tRoot.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='t-ses'){tSetupSid=t.value||'guest';tSetupNote='';tRender();}
@@ -2557,7 +2559,7 @@ tRoot.addEventListener('click',e=>{
 let tWl=null;
 async function tWake(on){try{if(on&&!tWl&&'wakeLock' in navigator){tWl=await navigator.wakeLock.request('screen');tWl.addEventListener('release',()=>{tWl=null;});}else if(!on&&tWl){await tWl.release();tWl=null;}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!tRoot.hidden&&document.visibilityState==='visible')tWake(true);});
-function tOpen(){tLoad();if(GUEST_ONLY&&T&&!T.guest){T=null;tSave();}tRoot.hidden=false;document.documentElement.classList.add('tbl-open');store.set('mj-tbl',1);tSheet=T&&T.ended?{k:'end'}:null;tDiff=null;tRender();tWake(true);}
+function tOpen(){tVoxLoad();tLoad();if(GUEST_ONLY&&T&&!T.guest){T=null;tSave();}tRoot.hidden=false;document.documentElement.classList.add('tbl-open');store.set('mj-tbl',1);tSheet=T&&T.ended?{k:'end'}:null;tDiff=null;tRender();tWake(true);}
 function tClose(){clearTimeout(tFxTimer);tFx=null;tFxOld=null;tRoot.hidden=true;tRoot.innerHTML='';document.documentElement.classList.remove('tbl-open');store.del('mj-tbl');tWake(false);}
 function tOpenFor(sid){
   tLoad();
