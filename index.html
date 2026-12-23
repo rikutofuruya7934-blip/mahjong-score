@@ -277,6 +277,9 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tslot.s0{grid-row:4;grid-column:1/-1}.tslot.s2{grid-row:2;grid-column:1/-1}
 .tslot.s1{grid-row:3;grid-column:3}.tslot.s3{grid-row:3;grid-column:1}
 .tp{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);transform:translate(-50%,-50%) rotate(var(--r));display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.tmain{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+.twb{position:relative}
+.tchi-b{position:absolute;top:-.12em;right:-.2em;font-size:.34em;line-height:1;background:#fff;color:#111;border-radius:.25em;padding:.12em .2em;box-shadow:0 0 0 .08em #111}
 .ttags{display:flex;gap:6px;align-items:center;height:22px;flex:none}
 .tw{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;background:#f4f4ef;color:#111;font-weight:900;font-size:.95rem;box-shadow:0 1px 0 #999}
 .tw.oya{background:#2f7be0;color:#fff;box-shadow:0 1px 0 #164a91}
@@ -285,11 +288,11 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .trii i{display:inline-block;width:34px;height:7px;border-radius:2px;background:#fff;position:relative}
 .trii i::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
 .tbox{flex:1;min-height:0;background:#000;border-radius:10px;display:flex;align-items:center;gap:8px;padding:4px 5px 4px 6px}
-.twb{flex:none;height:calc(100% - 4px);max-height:56px;aspect-ratio:.82;display:grid;place-items:center;border-radius:7px;background:#f4f4ef;color:#111;font-weight:900;font-size:clamp(1.7rem,9vw,2.4rem);line-height:1;box-shadow:inset 0 -3px 0 #c9c9c0}
+.twb{flex:none;height:calc(100% - 4px);max-height:64px;aspect-ratio:.82;display:grid;place-items:center;border-radius:7px;background:#f4f4ef;color:#111;font-weight:900;font-size:clamp(1.7rem,9vw,2.4rem);line-height:1;box-shadow:inset 0 -3px 0 #c9c9c0}
 .twb.oya{background:#e0453b;color:#fff;box-shadow:inset 0 -3px 0 #9c2a22}
 .toya{background:#e0453b;color:#fff;border-radius:5px;padding:0 8px;font-size:.8rem;font-weight:900;line-height:22px}
-.tnm{font-size:.85rem;font-weight:700;color:#d8d8d8;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tsc{flex:1;text-align:center;font-family:var(--num);font-weight:700;font-size:clamp(1.7rem,9.5vw,2.5rem);line-height:1;color:#ffd23f;font-variant-numeric:tabular-nums}
+.tnm{font-size:.85rem;font-weight:700;color:#d8d8d8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
+.tsc{align-self:stretch;text-align:center;overflow:hidden;white-space:nowrap;font-family:var(--num);font-weight:700;font-size:clamp(2.2rem,13vw,3.6rem);line-height:1;color:#ffd23f;font-variant-numeric:tabular-nums}
 .tsc.neg{color:#ff8a80}
 .tdl{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;font-size:.76rem;line-height:1.25;font-weight:700;min-width:0}
 .tdl small{color:#9aa;font-size:.68rem;font-weight:600}
@@ -343,7 +346,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tcenter{grid-row:3;grid-column:2;place-self:center;width:min(100%,190px);aspect-ratio:1;border-radius:16px;background:#14301a;border:3px solid #0d1f10;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px}
 .tc-r{font-size:clamp(1.6rem,8vw,2.4rem);font-weight:900;line-height:1.1}
 .tc-s{font-size:.78rem;color:#cfe3cf;font-weight:700}
-.tcenter{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;align-items:center;min-width:0;overflow:hidden}
+.tcenter{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;align-items:center;min-width:0}
 .tc-lamps{display:flex;flex-direction:column;align-items:center;gap:.25em;font-size:min(.82rem,2.7vw);white-space:nowrap}
 .tc-lamps.hb{align-self:end;margin-bottom:.3em}.tc-lamps.kt{align-self:start;margin-top:.3em}
 .tc-row{display:flex;gap:.3em}
@@ -358,6 +361,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tstk.k0{left:18%;right:18%;bottom:4px;height:10px}.tstk.k2{left:18%;right:18%;top:4px;height:10px}
 .tstk.k1{top:18%;bottom:18%;right:4px;width:10px}.tstk.k3{top:18%;bottom:18%;left:4px;width:10px}
 .tstk{border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#tbl:not(.sq) .tstk.k2{top:-22px}#tbl:not(.sq) .tstk.k0{bottom:-22px}
 /* シート（押した人の向きで出す） */
 .tsheet-bg{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.62);overflow:hidden}
 .tsheet{--sw:min(540px,94vw);--sh:calc(100dvh - 40px);padding:10px 12px 12px;width:var(--sw);max-height:var(--sh);overflow:auto;overscroll-behavior:contain;background:#1c1c1e;color:#fff;border-radius:16px;padding:12px 14px 14px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot));box-shadow:0 10px 40px rgba(0,0,0,.5)}
@@ -477,8 +481,8 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 #tbl.sq .trii{font-size:calc(var(--H)*0.11)}
 #tbl.sq .tbox{padding:2px 4px;gap:5px;border-radius:7px}
 #tbl.sq .twb{font-size:calc(var(--H)*0.3);border-radius:5px}
-#tbl.sq .tnm{font-size:calc(var(--H)*0.11);max-width:24%}
-#tbl.sq .tsc{font-size:calc(var(--H)*0.34)}
+#tbl.sq .tnm{font-size:calc(var(--H)*0.11);max-width:100%}
+#tbl.sq .tsc{font-size:calc(var(--H)*0.46)}
 #tbl.sq .tdiff{width:calc(var(--H)*0.3);height:calc(var(--H)*0.3);font-size:calc(var(--H)*0.18);border-radius:6px}
 #tbl.sq .tbtns{height:calc(var(--H)*0.3);gap:4px}
 #tbl.sq .tb{font-size:calc(var(--H)*0.14);border-radius:7px}
@@ -1938,9 +1942,10 @@ function tDeltaRow(d){
 /* ---------- 画面 ---------- */
 function tPanel(i){
   const oya=tOya(),sc=T.scores[i];
-  const tags=(i===oya?'<span class="toya">親</span>':'')+(i===T.chicha?'<span class="tchi">起家</span>':'')+(T.riichi[i]?'<span class="trii"><i></i>リーチ</span>':'');
-  const box='<span class="twb'+(i===oya?' oya':'')+'">'+tWind(i)+'</span><span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'" id="tsc-'+i+'">'+sc+'</span>';
-  return '<div class="tslot s'+tSlot(i)+'"><div class="tp'+(T.riichi[i]?' ri':'')+'" style="--r:'+T_ROT[tSlot(i)]+'deg"><div class="ttags">'+tags+'</div>'
+  /* 親は風の牌が赤くなる・起家は牌の角に「起」・リーチは欄が白く縁どられる（別の札は出さず、そのぶん点数を大きく） */
+  const box='<span class="twb'+(i===oya?' oya':'')+'">'+tWind(i)+(i===T.chicha?'<b class="tchi-b">起</b>':'')+'</span>'
+    +'<span class="tmain"><span class="tnm">'+esc(T.names[i])+'</span><span class="tsc'+(sc<0?' neg':'')+'" id="tsc-'+i+'">'+sc+'</span></span>';
+  return '<div class="tslot s'+tSlot(i)+'"><div class="tp'+(T.riichi[i]?' ri':'')+'" style="--r:'+T_ROT[tSlot(i)]+'deg">'
     +'<div class="tbox">'+box+'<button class="tdiff" data-hold="'+i+'" aria-label="押している間、この人との点差を表示">±</button></div>'
     +'<div class="tbtns"><button class="tb agari" data-t="agari" data-i="'+i+'">和了</button><button class="tb riichi'+(T.riichi[i]?' on':'')+'" data-t="riichi" data-i="'+i+'">'+(T.riichi[i]?'リーチ中':'リーチ')+'</button></div></div></div>';
 }
@@ -2286,6 +2291,7 @@ function tRender(){
       :s.k==='switch'?tConfirmSheet(0,'途中の半荘があります','今の半荘をやめて、この対局日のメンバーで始め直しますか？（今の点数は消えます）','switch-ok','やめて始め直す')
       :s.k==='finish'?tConfirmSheet(0,'半荘を終わる','南4局の前でも、ここで終わりにします（トビ終了やアガリやめのとき）。残っている供託はトップに足します。','finish-ok','終わる'):'';}
   tRoot.innerHTML=tBoard()+sh+(tFx?tFxHtml(tFx):'');
+  tFit();
   const fu=tRoot.querySelector('.trow.fu'),hb=tRoot.querySelector('[data-t="han"][aria-pressed="true"]');
   if(fu&&hb)fu.style.setProperty('--fx',Math.max(8,hb.offsetLeft-fu.offsetLeft+hb.offsetWidth/2-7)+'px');
 }
@@ -2457,6 +2463,11 @@ function tBegin(o,chicha,seatN){
   T={v:1,n,slot:o.slot||ix.slice(),names:o.names,pids:o.pids,sid:o.sid||null,guest:!!o.guest,start:st,chicha,round:0,honba:0,kyotaku:0,scores:ix.map(()=>st),riichi:ix.map(()=>false),log:[],hist:[],ended:false,bonus:null,rules:o.rules||T_RULES,yaku:[],recorded:null,seatN:seatN||1};
   tSetupNote='';tSave();tSheet=null;tDiff=null;tRender();
 }
+/* 点数の数字が欄からはみ出すときだけ、文字を小さくして収める */
+function tFit(){
+  tRoot.querySelectorAll('.tsc').forEach(el=>{el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
+    while(el.scrollWidth>el.clientWidth+1&&fs>12&&n++<40){fs-=1;el.style.fontSize=fs+'px';}});
+}
 /* ±ボタン：押している間だけ、全員の欄にその人との点差を出す（画面は作り直さず、数字だけ書き換える） */
 function tShowDiff(base){
   tDiff=base;
@@ -2464,6 +2475,7 @@ function tShowDiff(base){
     if(base==null){el.textContent=sc;el.className='tsc'+(sc<0?' neg':'');}
     else{const x=sc-T.scores[base];el.textContent=(x<0?'−':'+')+Math.abs(x);el.className='tsc diff '+(x<0?'dn':'up');}});
   tRoot.querySelectorAll('.tdiff').forEach(b=>b.classList.toggle('on',base!=null&&Number(b.dataset.hold)===base));
+  tFit();
 }
 tRoot.addEventListener('pointerdown',e=>{
   const b=e.target.closest('[data-hold]');if(!b||!T)return;
@@ -2564,7 +2576,7 @@ function tCountUp(old){
     const f=document.createElement('span');f.className='tdelta '+(x>0?'up':'dn');f.textContent=(x>0?'+':'−')+Math.abs(x);el.parentElement.appendChild(f);setTimeout(()=>f.remove(),1700);});
   const step=now=>{const p=Math.min(1,(now-t0)/dur);
     els.forEach((el,i)=>{if(!el||!el.isConnected||tDiff!=null)return;const v=Math.round((old[i]+(T.scores[i]-old[i])*ease(p))/100)*100;el.textContent=p<1?v:T.scores[i];});
-    if(p<1)requestAnimationFrame(step);};
+    if(p<1)requestAnimationFrame(step);else tFit();};
   requestAnimationFrame(step);
 }
 function tRiichiSound(){
