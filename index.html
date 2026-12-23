@@ -344,12 +344,14 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tc-r{font-size:clamp(1.6rem,8vw,2.4rem);font-weight:900;line-height:1.1}
 .tc-s{font-size:.78rem;color:#cfe3cf;font-weight:700}
 .tcenter{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;align-items:center;min-width:0;overflow:hidden}
-.tc-lamps{display:flex;align-items:center;gap:.3em;font-size:min(.82rem,2.7vw);white-space:nowrap}
-.tc-lamps em{font-style:normal;flex:none;font-size:.72em;font-weight:700;color:#cfe3cf;margin-right:.25em}
-.tc-lamps i{width:1.05em;height:1.05em;border-radius:50%;background:#0b1a0e;box-shadow:inset 0 0 0 .12em #2f4a34}
-.tc-lamps.hb i.on{background:#ffd23f;box-shadow:0 0 .45em #ffd23f,inset 0 0 0 .1em #fff3b0}
-.tc-lamps.kt i.on{background:#ff4b4b;box-shadow:0 0 .45em #ff4b4b,inset 0 0 0 .1em #ffc2c2}
-.tc-lamps b{font-size:.95em;font-weight:900;color:#fff;margin-left:.2em}
+.tc-lamps{display:flex;flex-direction:column;align-items:center;gap:.25em;font-size:min(.82rem,2.7vw);white-space:nowrap}
+.tc-lamps.hb{align-self:end;margin-bottom:.3em}.tc-lamps.kt{align-self:start;margin-top:.3em}
+.tc-row{display:flex;gap:.3em}
+.tc-lamps em{font-style:normal;font-size:.72em;font-weight:700;color:#cfe3cf;line-height:1}
+.tc-lamps i{flex:none;width:1.05em;height:1.05em;border-radius:50%;background:#0b1a0e;box-shadow:inset 0 0 0 .12em #2f4a34}
+.tc-lamps.hb i.on{background:#ffd23f;box-shadow:0 0 .3em #ffd23f,inset 0 0 0 .1em #fff3b0}
+.tc-lamps.kt i.on{background:#ff4b4b;box-shadow:0 0 .3em #ff4b4b,inset 0 0 0 .1em #ffc2c2}
+.tc-lamps b{font-size:1.25em;font-weight:900;color:#fff}
 .tc-m{font-size:.68rem;color:#cfe3cf;margin-top:4px;border:1px solid #4f7a56;border-radius:999px;padding:1px 8px}
 .tstk{position:absolute;background:#fff;border-radius:2px}
 .tstk::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
@@ -1944,9 +1946,11 @@ function tPanel(i){
 }
 /* 本場と供託を、野球のカウント表示みたいなランプで出す（5個。6以上は全部点けて数を添える） */
 function tLamps(n,cls,lab){
-  const k=Math.min(n,5);let h='<span class="tc-lamps '+cls+'" aria-label="'+lab+n+'本"><em>'+lab+'</em>';
-  for(let i=0;i<5;i++)h+='<i class="'+(i<k?'on':'')+'"></i>';
-  return h+(n>5?'<b>'+n+'</b>':'')+'</span>';
+  const k=Math.min(n,5);let l='';
+  for(let i=0;i<5;i++)l+='<i class="'+(i<k?'on':'')+'"></i>';
+  const row='<span class="tc-row">'+l+'</span>',tx='<em>'+lab+(n>5?' <b>'+n+'</b>':'')+'</em>';
+  /* 文字は「東◯」の側に寄せる（本場はランプの下、供託はランプの上） */
+  return '<span class="tc-lamps '+cls+'" aria-label="'+lab+n+'本">'+(cls==='hb'?row+tx:tx+row)+'</span>';
 }
 function tBoard(){
   const info='<span class="tinfo">'+tRoundText()+'</span>';
