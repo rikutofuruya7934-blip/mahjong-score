@@ -343,15 +343,19 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tcenter{grid-row:3;grid-column:2;place-self:center;width:min(100%,190px);aspect-ratio:1;border-radius:16px;background:#14301a;border:3px solid #0d1f10;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px}
 .tc-r{font-size:clamp(1.6rem,8vw,2.4rem);font-weight:900;line-height:1.1}
 .tc-s{font-size:.78rem;color:#cfe3cf;font-weight:700}
-.tc-sticks{display:flex;gap:10%;margin-top:9%;width:100%;justify-content:center;font-size:.9rem}
-.tc-stack{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.35em;width:42%;min-height:4.2em}
-.tstick{display:block;width:100%;height:auto}
-.tc-x{font-size:1.05em;font-weight:900;color:#fff;line-height:1}
+.tcenter{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;align-items:center;min-width:0;overflow:hidden}
+.tc-lamps{display:flex;align-items:center;gap:.3em;font-size:min(.82rem,2.7vw);white-space:nowrap}
+.tc-lamps em{font-style:normal;flex:none;font-size:.72em;font-weight:700;color:#cfe3cf;margin-right:.25em}
+.tc-lamps i{width:1.05em;height:1.05em;border-radius:50%;background:#0b1a0e;box-shadow:inset 0 0 0 .12em #2f4a34}
+.tc-lamps.hb i.on{background:#ffd23f;box-shadow:0 0 .45em #ffd23f,inset 0 0 0 .1em #fff3b0}
+.tc-lamps.kt i.on{background:#ff4b4b;box-shadow:0 0 .45em #ff4b4b,inset 0 0 0 .1em #ffc2c2}
+.tc-lamps b{font-size:.95em;font-weight:900;color:#fff;margin-left:.2em}
 .tc-m{font-size:.68rem;color:#cfe3cf;margin-top:4px;border:1px solid #4f7a56;border-radius:999px;padding:1px 8px}
 .tstk{position:absolute;background:#fff;border-radius:2px}
-.tstk::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
-.tstk.k0{left:20%;right:20%;bottom:3px;height:5px}.tstk.k2{left:20%;right:20%;top:3px;height:5px}
-.tstk.k1{top:20%;bottom:20%;right:3px;width:5px}.tstk.k3{top:20%;bottom:20%;left:3px;width:5px}
+.tstk::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#d32f2f;transform:translate(-50%,-50%)}
+.tstk.k0{left:18%;right:18%;bottom:4px;height:10px}.tstk.k2{left:18%;right:18%;top:4px;height:10px}
+.tstk.k1{top:18%;bottom:18%;right:4px;width:10px}.tstk.k3{top:18%;bottom:18%;left:4px;width:10px}
+.tstk{border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 /* シート（押した人の向きで出す） */
 .tsheet-bg{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.62);overflow:hidden}
 .tsheet{--sw:min(540px,94vw);--sh:calc(100dvh - 40px);padding:10px 12px 12px;width:var(--sw);max-height:var(--sh);overflow:auto;overscroll-behavior:contain;background:#1c1c1e;color:#fff;border-radius:16px;padding:12px 14px 14px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot));box-shadow:0 10px 40px rgba(0,0,0,.5)}
@@ -478,7 +482,7 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 #tbl.sq .tb{font-size:calc(var(--H)*0.14);border-radius:7px}
 #tbl.sq .tcenter{position:absolute;left:var(--H);top:var(--H);width:calc(var(--S) - 2*var(--H));height:calc(var(--S) - 2*var(--H));aspect-ratio:auto;border-radius:10px;gap:0}
 #tbl.sq .tc-r{font-size:calc(var(--S)*0.085)}
-#tbl.sq .tc-sticks{font-size:calc(var(--S)*0.04)}
+#tbl.sq .tc-lamps{font-size:calc(var(--S)*0.042)}
 #tbl.sq .tc-s{font-size:calc(var(--S)*0.034)}
 #tbl.sq .tc-m{font-size:calc(var(--S)*0.03);margin-top:2px}
 .tc-k{display:none}#tbl.sq .tc-k{display:block}
@@ -1938,15 +1942,12 @@ function tPanel(i){
     +'<div class="tbox">'+box+'<button class="tdiff" data-hold="'+i+'" aria-label="押している間、この人との点差を表示">±</button></div>'
     +'<div class="tbtns"><button class="tb agari" data-t="agari" data-i="'+i+'">和了</button><button class="tb riichi'+(T.riichi[i]?' on':'')+'" data-t="riichi" data-i="'+i+'">'+(T.riichi[i]?'リーチ中':'リーチ')+'</button></div></div></div>';
 }
-/* 本場（100点棒）と供託（1000点棒）を、棒の絵で並べる。5本以上は1本＋×数 */
-const T_STK100='<svg class="tstick" viewBox="0 0 68 12" aria-hidden="true"><rect width="68" height="12" rx="3" fill="#fff"/><g fill="#222"><circle cx="7.5" cy="3.6" r="1.9"/><circle cx="12.5" cy="3.6" r="1.9"/><circle cx="7.5" cy="8.4" r="1.9"/><circle cx="12.5" cy="8.4" r="1.9"/><circle cx="55.5" cy="3.6" r="1.9"/><circle cx="60.5" cy="3.6" r="1.9"/><circle cx="55.5" cy="8.4" r="1.9"/><circle cx="60.5" cy="8.4" r="1.9"/></g></svg>';
-const T_STK1000='<svg class="tstick" viewBox="0 0 68 12" aria-hidden="true"><rect width="68" height="12" rx="3" fill="#fff"/><circle cx="34" cy="6" r="3.8" fill="#d32f2f"/></svg>';
-const T_STK0='<svg class="tstick" viewBox="0 0 68 12" aria-hidden="true"><rect x="1" y="1" width="66" height="10" rx="3" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>';
-function tStack(n,svg,lab){
-  const body=n===0?T_STK0:n<=4?svg.repeat(n):svg+'<span class="tc-x">×'+n+'</span>';
-  return '<span class="tc-stack" aria-label="'+lab+n+'本">'+body+'</span>';
+/* 本場と供託を、野球のカウント表示みたいなランプで出す（5個。6以上は全部点けて数を添える） */
+function tLamps(n,cls,lab){
+  const k=Math.min(n,5);let h='<span class="tc-lamps '+cls+'" aria-label="'+lab+n+'本"><em>'+lab+'</em>';
+  for(let i=0;i<5;i++)h+='<i class="'+(i<k?'on':'')+'"></i>';
+  return h+(n>5?'<b>'+n+'</b>':'')+'</span>';
 }
-function tSticksHtml(){return '<span class="tc-sticks">'+tStack(T.honba,T_STK100,'本場')+tStack(T.kyotaku,T_STK1000,'供託')+'</span>';}
 function tBoard(){
   const info='<span class="tinfo">'+tRoundText()+'</span>';
   return '<div class="tboard'+(tFx&&tFx.lv>=2?' shake':'')+'">'
@@ -1955,7 +1956,9 @@ function tBoard(){
     +[0,1,2,3].filter(x=>!tIdx().some(i=>tSlot(i)===x)).map(x=>'<div class="tslot s'+x+' tempty-seat"><div class="tp" style="--r:'+T_ROT[x]+'deg"><span>空席</span></div></div>').join('')
     +'<button class="tcenter" data-t="menu" aria-label="メニュー（流局・戻す・終了など）">'
       +tIdx().map(i=>T.riichi[i]?'<i class="tstk k'+tSlot(i)+'"></i>':'').join('')
-      +'<span class="tc-r">'+(T.ended?'終了':tRoundName(Math.min(T.round,tWestEnd()-1)))+'</span>'+(T.ended?'<span class="tc-m">結果・記録</span>':tSticksHtml())+'</button>'
+      +(T.ended?'<span></span>':tLamps(T.honba,'hb','本場'))
+      +'<span class="tc-r">'+(T.ended?'終了':tRoundName(Math.min(T.round,tWestEnd()-1)))+'</span>'
+      +(T.ended?'<span class="tc-m">結果・記録</span>':tLamps(T.kyotaku,'kt','供託'))+'</button>'
     +'<div class="tbar bot">'+(GUEST_ONLY?'<button class="tcorner" data-t="sheet">スコアシート</button>':'<button class="tcorner" data-t="exit">← 戻る</button>')+info+'<button class="tcorner" data-t="dice">サイコロ</button></div>'
     +'</div>';
 }
